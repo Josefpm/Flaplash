@@ -1,0 +1,1767 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FlapLash - Tus accesos directos en un solo lugar</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fuente Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Google Identity Services (para sincronización privada con Google Drive) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          boxShadow: {
+            tile: '0 4px 12px rgba(0, 0, 0, 0.15)',
+            'tile-hover': '0 10px 25px rgba(0, 0, 0, 0.28)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    /* Estilo sutil para barras de desplazamiento */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.65);
+    }
+    /* Estado de arrastre */
+    .dragging {
+      opacity: 0.45;
+      transform: scale(0.95);
+    }
+    .drag-over {
+      outline: 2px dashed #38bdf8;
+      outline-offset: 2px;
+      background-color: rgba(56, 189, 248, 0.12) !important;
+    }
+    /* Transición suave en las tarjetas */
+    .tile-card {
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, opacity 0.18s ease;
+    }
+    .tile-card:hover {
+      transform: translateY(-3px) scale(1.03);
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-300 flex flex-col">
+
+  <!-- Fondo dinámico decorativo -->
+  <div id="bgLayer" class="fixed inset-0 -z-10 pointer-events-none transition-all duration-500"></div>
+
+  <!-- Barra de navegación superior -->
+  <header class="sticky top-0 z-30 backdrop-blur-md bg-white/80 dark:bg-slate-900/80 border-b border-slate-200/80 dark:border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      
+      <!-- Logo FlapLash -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 via-indigo-500 to-fuchsia-500 flex items-center justify-center shadow-lg shadow-indigo-500/25">
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            <path d="M14 17.5h7M17.5 14v7"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-baseline gap-1.5">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-sky-500 to-indigo-500 bg-clip-text text-transparent">
+              FlapLash
+            </h1>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400">v0.1.1</span>
+          </div>
+          <p class="hidden sm:block text-[11px] text-slate-500 dark:text-slate-400 -mt-1">Tu panel visual de enlaces</p>
+        </div>
+      </div>
+
+      <!-- Barra de búsqueda web integrada -->
+      <form id="searchForm" class="order-3 md:order-2 w-full md:flex-1 md:max-w-xl flex items-center bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 rounded-2xl px-2 py-1.5 shadow-inner focus-within:ring-2 focus-within:ring-sky-500/60 transition">
+        <select id="searchEngine" aria-label="Motor de búsqueda" class="bg-transparent text-xs font-semibold text-slate-600 dark:text-slate-300 pl-2 pr-1 py-1 focus:outline-none cursor-pointer">
+          <option value="google" class="bg-white dark:bg-slate-800">Google</option>
+          <option value="duckduckgo" class="bg-white dark:bg-slate-800">DuckDuckGo</option>
+          <option value="bing" class="bg-white dark:bg-slate-800">Bing</option>
+          <option value="youtube" class="bg-white dark:bg-slate-800">YouTube</option>
+        </select>
+        <div class="h-5 w-px bg-slate-300 dark:bg-slate-600 mx-1.5"></div>
+        <input
+          id="searchInput"
+          type="text"
+          placeholder="Buscar en la web o en tus accesos..."
+          autocomplete="off"
+          class="flex-1 bg-transparent text-sm px-2 py-1 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none min-w-0"
+        />
+        <button type="submit" class="bg-sky-500 hover:bg-sky-600 active:scale-95 text-white rounded-xl p-2 transition flex items-center justify-center" title="Buscar">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="M21 21l-4.35-4.35"></path>
+          </svg>
+        </button>
+      </form>
+
+      <!-- Acciones de cabecera -->
+      <div class="order-2 md:order-3 flex items-center gap-1.5 sm:gap-2">
+        <button id="toggleEditModeBtn" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300/80 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition flex items-center gap-1.5" title="Mostrar controles de edición en cada bloque">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+          </svg>
+          <span class="hidden sm:inline">Editar</span>
+        </button>
+
+        <button id="openBgModalBtn" class="p-2 rounded-xl bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300/80 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition" title="Cambiar fondo">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <polyline points="21 15 16 10 5 21"></polyline>
+          </svg>
+        </button>
+
+        <button id="openBackupModalBtn" class="p-2 rounded-xl bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300/80 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition" title="Exportar / Importar respaldo">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+        </button>
+
+        <button id="openDriveModalBtn" class="relative p-2 rounded-xl bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300/80 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition flex items-center gap-1" title="Sincronizar con Google Drive">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M18 10h-1.26A8 8 0 109 20h9a5 5 0 000-10z"></path>
+          </svg>
+          <span id="driveStatusDot" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-slate-400"></span>
+        </button>
+
+        <button id="openHelpModalBtn" class="w-8 h-8 rounded-xl bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300/80 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition font-extrabold text-sm flex items-center justify-center" title="Ayuda y sincronización" aria-label="Ayuda">
+          ?
+        </button>
+
+        <button id="themeToggleBtn" class="p-2 rounded-xl bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300/80 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition" title="Cambiar tema claro/oscuro">
+          <!-- Sol (visible en dark) -->
+          <svg id="sunIcon" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="5"></circle>
+            <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path>
+          </svg>
+          <!-- Luna (visible en light) -->
+          <svg id="moonIcon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Barra de pestañas (Tableros / Webmixes) -->
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 pb-2.5 flex items-center gap-2 overflow-x-auto">
+      <div id="tabsContainer" class="flex items-center gap-1.5 min-w-max"></div>
+      <button id="addBoardBtn" class="min-w-max px-3 py-1.5 rounded-xl text-xs font-semibold border border-dashed border-slate-400/70 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:border-sky-500 hover:text-sky-500 transition flex items-center gap-1">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path d="M12 5v14M5 12h14"></path>
+        </svg>
+        Nuevo tablero
+      </button>
+    </div>
+  </header>
+
+  <!-- Contenido principal: Cuadrícula de bloques -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-7">
+    
+    <!-- Encabezado del tablero activo -->
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+      <div class="flex items-center gap-2">
+        <span id="activeBoardEmoji" class="text-xl">🚀</span>
+        <h2 id="activeBoardName" class="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-100">Inicio</h2>
+        <span id="activeBoardCount" class="text-xs px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-medium">0 enlaces</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="toggleBoardLockBtn" type="button" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-white/70 dark:bg-slate-800/70 hover:bg-white dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 transition flex items-center gap-1.5" title="Proteger tablero con contraseña">
+          <svg id="boardLockIconOpen" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 019.9-1"></path>
+          </svg>
+          <svg id="boardLockIconClosed" class="w-3.5 h-3.5 hidden text-amber-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0110 0v4"></path>
+          </svg>
+          <span id="boardLockBtnText" class="hidden sm:inline">Bloquear</span>
+        </button>
+        <button id="renameBoardBtn" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-white/70 dark:bg-slate-800/70 hover:bg-white dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 transition">
+          Renombrar tablero
+        </button>
+        <button id="deleteBoardBtn" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-rose-600 dark:text-rose-400 transition">
+          Eliminar
+        </button>
+      </div>
+    </div>
+
+    <!-- Tip de uso -->
+    <p id="editModeBanner" class="hidden mb-4 text-xs sm:text-sm bg-sky-500/15 border border-sky-500/30 text-sky-700 dark:text-sky-300 px-4 py-2.5 rounded-xl flex items-center justify-between gap-2">
+      <span><strong>Modo edición activo:</strong> Haz clic en el lápiz para editar un bloque, en la papelera para borrarlo, o arrastra los bloques para reorganizarlos.</span>
+      <button id="closeEditBannerBtn" class="text-xs font-bold underline whitespace-nowrap">Listo</button>
+    </p>
+
+    <!-- Cuadrícula de accesos directos -->
+    <div id="tilesGrid" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-8 lg:grid-cols-10 gap-2 sm:gap-2.5"></div>
+  </main>
+
+  <!-- Pie de página -->
+  <footer class="py-4 px-4 text-center text-xs text-slate-500 dark:text-slate-400">
+    <span><strong>FlapLash</strong> • Arrastra los bloques para reorganizar • Todo se guarda automáticamente en tu navegador</span>
+  </footer>
+
+  <!-- MODAL: Agregar / Editar Bloque -->
+  <div id="tileModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 id="tileModalTitle" class="font-bold text-base">Nuevo acceso directo</h3>
+        <button data-close-modal="tileModal" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      <form id="tileForm" class="p-5 space-y-4">
+        <input type="hidden" id="tileSlotIndex" />
+
+        <!-- Vista previa en vivo -->
+        <div class="flex justify-center">
+          <div id="tilePreview" class="w-[84px] h-[84px] rounded-xl shadow-tile flex flex-col items-center justify-center p-1.5 text-white relative overflow-hidden">
+            <div id="tilePreviewIcon" class="w-12 h-12 rounded-xl bg-white/20 flex items-center justify-center text-3xl mb-1 overflow-hidden">🌐</div>
+            <span id="tilePreviewLabel" class="text-[10px] font-semibold text-center leading-tight line-clamp-1">Nombre</span>
+          </div>
+        </div>
+
+        <div>
+          <label for="tileUrl" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">URL del sitio web</label>
+          <input id="tileUrl" type="text" required placeholder="https://www.ejemplo.com" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+        </div>
+
+        <div>
+          <label for="tileName" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Nombre visible</label>
+          <input id="tileName" type="text" required maxlength="24" placeholder="Ej: YouTube" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="tileIconMode" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Tipo de icono</label>
+            <select id="tileIconMode" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500">
+              <option value="favicon">Logo automático</option>
+              <option value="emoji">Emoji personalizado</option>
+              <option value="initials">Iniciales</option>
+            </select>
+          </div>
+          <div id="emojiInputWrapper" class="hidden">
+            <label for="tileEmoji" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Emoji</label>
+            <input id="tileEmoji" type="text" maxlength="4" value="🚀" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-center focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2">Color de la tarjeta</label>
+          <div id="colorPalette" class="flex flex-wrap gap-2 items-center"></div>
+          <input type="hidden" id="tileColor" value="#2563eb" />
+        </div>
+
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" id="deleteTileFromModalBtn" class="hidden px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-500 hover:bg-rose-500/10 transition">
+            Eliminar bloque
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" data-close-modal="tileModal" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700 transition">
+              Cancelar
+            </button>
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-sky-500 hover:bg-sky-600 text-white shadow-md shadow-sky-500/20 transition">
+              Guardar bloque
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Crear / Renombrar Tablero -->
+  <div id="boardModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 id="boardModalTitle" class="font-bold text-base">Nuevo tablero</h3>
+        <button data-close-modal="boardModal" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      <form id="boardForm" class="p-5 space-y-4">
+        <input type="hidden" id="boardEditMode" value="create" />
+        <div class="grid grid-cols-4 gap-2">
+          <div class="col-span-1">
+            <label for="boardEmoji" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Emoji</label>
+            <input id="boardEmoji" type="text" maxlength="4" value="📁" class="w-full px-2 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center text-base focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+          <div class="col-span-3">
+            <label for="boardName" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Nombre del tablero</label>
+            <input id="boardName" type="text" required maxlength="24" placeholder="Ej: Estudio, Juegos..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" data-close-modal="boardModal" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700 transition">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-sky-500 hover:bg-sky-600 text-white transition">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Fondos de pantalla -->
+  <div id="bgModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="font-bold text-base">Personalizar fondo</h3>
+        <button data-close-modal="bgModal" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      <div class="p-5">
+        <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Elige un estilo de fondo para tu espacio de trabajo FlapLash:</p>
+        <div id="bgOptionsGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Exportar / Importar Respaldo -->
+  <div id="backupModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="font-bold text-base">Respaldo y exportación</h3>
+        <button data-close-modal="backupModal" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <p class="text-xs text-slate-500 dark:text-slate-400">
+          Exporta tus tableros en un archivo JSON con los enlaces cifrados para compartirlos o guardarlos como copia de seguridad.
+        </p>
+        <div class="flex flex-wrap gap-2">
+          <button id="exportJsonBtn" type="button" class="flex-1 px-4 py-2.5 rounded-xl text-xs font-semibold bg-sky-500 hover:bg-sky-600 text-white transition">
+            Descargar JSON
+          </button>
+          <button id="copyJsonBtn" type="button" class="flex-1 px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+            Copiar JSON
+          </button>
+        </div>
+        <div class="pt-2 border-t border-slate-200 dark:border-slate-800">
+          <label for="importJsonInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2">Importar respaldo JSON</label>
+          <input id="importJsonInput" type="file" accept=".json,application/json" class="w-full text-xs text-slate-500 dark:text-slate-400 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-sky-500/15 file:text-sky-600 dark:file:text-sky-400 hover:file:bg-sky-500/25 cursor-pointer" />
+        </div>
+        <div class="pt-2 border-t border-slate-200 dark:border-slate-800 flex justify-between items-center">
+          <span class="text-[11px] text-slate-500 dark:text-slate-400">¿Empezar de cero?</span>
+          <button id="resetDemoBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-500 hover:bg-rose-500/10 transition">
+            Restablecer ejemplo
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Bloquear / Desbloquear Tablero con Password -->
+  <div id="lockModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 id="lockModalTitle" class="font-bold text-base">Proteger tablero</h3>
+        <button data-close-modal="lockModal" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      <form id="lockForm" class="p-5 space-y-4">
+        <input type="hidden" id="lockModalMode" value="lock" />
+        <p id="lockModalDesc" class="text-xs text-slate-500 dark:text-slate-400">
+          Establece una contraseña para ocultar el contenido de este tablero.
+        </p>
+        <div>
+          <label for="lockPasswordInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Contraseña</label>
+          <input id="lockPasswordInput" type="password" required autocomplete="off" placeholder="Introduce la contraseña" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+        </div>
+        <div class="flex items-center justify-between pt-1">
+          <button type="button" id="removeBoardLockBtn" class="hidden px-3 py-2 rounded-xl text-xs font-semibold text-rose-500 hover:bg-rose-500/10 transition">
+            Quitar candado
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" data-close-modal="lockModal" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700 transition">Cancelar</button>
+            <button type="submit" id="lockModalSubmitBtn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-white transition">Cerrar candado</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Confirmación personalizada (sin alert/confirm) -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl p-5 space-y-4">
+      <h3 id="confirmTitle" class="font-bold text-base">¿Estás seguro?</h3>
+      <p id="confirmMessage" class="text-sm text-slate-600 dark:text-slate-300"></p>
+      <div class="flex justify-end gap-2">
+        <button id="confirmCancelBtn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700 transition">Cancelar</button>
+        <button id="confirmOkBtn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-500 hover:bg-rose-600 text-white transition">Eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Sincronización con Google Drive -->
+  <div id="driveModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <h3 class="font-bold text-base">Sincronización Google Drive</h3>
+          <button id="driveToHelpBtn" type="button" class="w-5 h-5 rounded-full bg-sky-500/15 text-sky-500 text-xs font-extrabold hover:bg-sky-500/25 transition" title="¿Cómo funciona?">?</button>
+        </div>
+        <button data-close-modal="driveModal" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+          <div class="flex items-center gap-2.5">
+            <span id="driveModalStatusDot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+            <div>
+              <p id="driveModalStatusText" class="text-xs font-bold">No conectado</p>
+              <p id="driveModalLastSync" class="text-[11px] text-slate-500 dark:text-slate-400">Guardado solo en este navegador</p>
+            </div>
+          </div>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">Privado</span>
+        </div>
+
+        <div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Inicia sesión con tu cuenta de Google para leer y guardar automáticamente tu archivo privado <strong>flaplash-data.json</strong> en tu propio Drive.
+          </p>
+        </div>
+
+        <details class="rounded-xl bg-slate-100/70 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 px-3 py-2">
+          <summary class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 cursor-pointer select-none">
+            Configuración avanzada (solo administrador)
+          </summary>
+          <div class="mt-2 space-y-1">
+            <label for="driveClientIdInput" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">Google OAuth Client ID</label>
+            <input id="driveClientIdInput" type="text" placeholder="123456789-xxxx.apps.googleusercontent.com" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] focus:outline-none focus:ring-2 focus:ring-sky-500" />
+            <p class="text-[10px] text-slate-500 dark:text-slate-400">Si publicas FlapLash, puedes pegar tu Client ID en <code>DEFAULT_GOOGLE_CLIENT_ID</code> dentro del código para que nadie tenga que escribirlo.</p>
+          </div>
+        </details>
+
+        <div class="flex flex-wrap gap-2">
+          <button id="driveConnectBtn" type="button" class="flex-1 px-4 py-2.5 rounded-xl text-xs font-semibold bg-sky-500 hover:bg-sky-600 text-white shadow-md shadow-sky-500/20 transition">
+            Conectar con Google
+          </button>
+          <button id="driveSyncNowBtn" type="button" class="hidden flex-1 px-4 py-2.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+            Sincronizar ahora
+          </button>
+          <button id="driveDisconnectBtn" type="button" class="hidden px-4 py-2.5 rounded-xl text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-500 transition">
+            Desconectar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Ayuda rápida (?) -->
+  <div id="helpModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="font-bold text-base">¿Cómo sincronizar FlapLash?</h3>
+        <button data-close-modal="helpModal" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-h-[75vh] overflow-y-auto">
+        <p><strong>Solo tienes que hacerlo una vez en cada navegador:</strong></p>
+        <ol class="list-decimal list-inside space-y-2">
+          <li>Pulsa el icono de la <strong>nube</strong> en la barra superior.</li>
+          <li>Pulsa <strong>Conectar con Google</strong> y elige tu cuenta.</li>
+          <li>¡Listo! Tus tableros se leerán y guardarán automáticamente en el archivo privado <code class="px-1 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-[11px]">flaplash-data.json</code> de tu Google Drive.</li>
+        </ol>
+        <div class="p-3 rounded-xl bg-sky-500/10 border border-sky-500/20 text-sky-700 dark:text-sky-300 text-xs">
+          <strong>Para compartir con otras personas:</strong> usa el icono de <strong>Respaldo</strong> para descargar el archivo JSON y enviárselo. Nadie más tiene acceso a tu Drive.
+        </div>
+        <div class="flex justify-end pt-1">
+          <button type="button" data-close-modal="helpModal" class="px-4 py-2 rounded-xl text-xs font-semibold bg-sky-500 hover:bg-sky-600 text-white transition">Entendido</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenedor de notificaciones Toast -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // CONSTANTES Y CONFIGURACIÓN INICIAL
+    // =========================================================================
+    const STORAGE_KEY = 'flaplach_app_data_v1';
+    const GDRIVE_STORAGE_KEY = 'flaplash_gdrive_config_v1';
+    const GDRIVE_FILE_NAME = 'flaplash-data.json';
+    const GDRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+    // Si publicas FlapLash con tu propio Client ID, puedes pegarlo aquí:
+    const DEFAULT_GOOGLE_CLIENT_ID = '';
+    const SLOTS_PER_BOARD = 40; // 10 columnas x 4 filas en escritorio
+
+    const PALETTE_COLORS = [
+      '#2563eb', '#0284c7', '#0891b2', '#059669',
+      '#16a34a', '#ca8a04', '#ea580c', '#dc2626',
+      '#e11d48', '#c026d3', '#7c3aed', '#4f46e5',
+      '#334155', '#0f172a'
+    ];
+
+    const BG_STYLES = [
+      { id: 'none', name: 'Minimal', css: 'none' },
+      { id: 'aurora', name: 'Aurora', css: 'radial-gradient(at 10% 10%, rgba(56, 189, 248, 0.22) 0px, transparent 50%), radial-gradient(at 90% 20%, rgba(168, 85, 247, 0.22) 0px, transparent 50%), radial-gradient(at 50% 90%, rgba(16, 185, 129, 0.16) 0px, transparent 50%)' },
+      { id: 'sunset', name: 'Atardecer', css: 'radial-gradient(at 0% 0%, rgba(244, 63, 94, 0.22) 0px, transparent 50%), radial-gradient(at 100% 0%, rgba(245, 158, 11, 0.22) 0px, transparent 50%), radial-gradient(at 50% 100%, rgba(99, 102, 241, 0.2) 0px, transparent 50%)' },
+      { id: 'ocean', name: 'Océano', css: 'radial-gradient(at 20% 80%, rgba(6, 182, 212, 0.25) 0px, transparent 55%), radial-gradient(at 80% 20%, rgba(37, 99, 235, 0.22) 0px, transparent 55%)' },
+      { id: 'forest', name: 'Bosque', css: 'radial-gradient(at 15% 15%, rgba(16, 185, 129, 0.22) 0px, transparent 50%), radial-gradient(at 85% 85%, rgba(20, 184, 166, 0.2) 0px, transparent 50%)' },
+      { id: 'berry', name: 'Neón', css: 'radial-gradient(at 80% 10%, rgba(217, 70, 239, 0.25) 0px, transparent 50%), radial-gradient(at 20% 90%, rgba(56, 189, 248, 0.22) 0px, transparent 50%)' }
+    ];
+
+    // Datos de ejemplo iniciales para nuevos usuarios
+    function getDefaultData() {
+      const makeEmptySlots = () => Array(SLOTS_PER_BOARD).fill(null);
+
+      const inicioSlots = makeEmptySlots();
+      inicioSlots[0] = { name: 'Google', url: 'https://www.google.com', color: '#2563eb', iconMode: 'favicon', emoji: '🔍' };
+      inicioSlots[1] = { name: 'YouTube', url: 'https://www.youtube.com', color: '#dc2626', iconMode: 'favicon', emoji: '▶️' };
+      inicioSlots[2] = { name: 'Gmail', url: 'https://mail.google.com', color: '#e11d48', iconMode: 'favicon', emoji: '✉️' };
+      inicioSlots[3] = { name: 'Wikipedia', url: 'https://es.wikipedia.org', color: '#334155', iconMode: 'favicon', emoji: '📚' };
+      inicioSlots[4] = { name: 'X / Twitter', url: 'https://x.com', color: '#0f172a', iconMode: 'favicon', emoji: '🐦' };
+      inicioSlots[5] = { name: 'Reddit', url: 'https://www.reddit.com', color: '#ea580c', iconMode: 'favicon', emoji: '👽' };
+      inicioSlots[6] = { name: 'WhatsApp', url: 'https://web.whatsapp.com', color: '#16a34a', iconMode: 'favicon', emoji: '💬' };
+      inicioSlots[7] = { name: 'ChatGPT', url: 'https://chatgpt.com', color: '#059669', iconMode: 'favicon', emoji: '🤖' };
+      inicioSlots[8] = { name: 'Maps', url: 'https://maps.google.com', color: '#0284c7', iconMode: 'favicon', emoji: '🗺️' };
+      inicioSlots[9] = { name: 'Traductor', url: 'https://translate.google.com', color: '#4f46e5', iconMode: 'favicon', emoji: '🌐' };
+      inicioSlots[10] = { name: 'Amazon', url: 'https://www.amazon.com', color: '#ca8a04', iconMode: 'favicon', emoji: '🛒' };
+      inicioSlots[11] = { name: 'Netflix', url: 'https://www.netflix.com', color: '#dc2626', iconMode: 'favicon', emoji: '🎬' };
+      inicioSlots[12] = { name: 'Spotify', url: 'https://open.spotify.com', color: '#16a34a', iconMode: 'favicon', emoji: '🎧' };
+      inicioSlots[13] = { name: 'Twitch', url: 'https://www.twitch.tv', color: '#7c3aed', iconMode: 'favicon', emoji: '🎮' };
+
+      const trabajoSlots = makeEmptySlots();
+      trabajoSlots[0] = { name: 'Google Drive', url: 'https://drive.google.com', color: '#0284c7', iconMode: 'favicon', emoji: '📁' };
+      trabajoSlots[1] = { name: 'Notion', url: 'https://www.notion.so', color: '#334155', iconMode: 'favicon', emoji: '📝' };
+      trabajoSlots[2] = { name: 'GitHub', url: 'https://github.com', color: '#0f172a', iconMode: 'favicon', emoji: '🐙' };
+      trabajoSlots[3] = { name: 'Figma', url: 'https://www.figma.com', color: '#c026d3', iconMode: 'favicon', emoji: '🎨' };
+      trabajoSlots[4] = { name: 'Trello', url: 'https://trello.com', color: '#2563eb', iconMode: 'favicon', emoji: '📋' };
+      trabajoSlots[5] = { name: 'Slack', url: 'https://slack.com', color: '#7c3aed', iconMode: 'favicon', emoji: '💼' };
+      trabajoSlots[6] = { name: 'Canva', url: 'https://www.canva.com', color: '#0891b2', iconMode: 'favicon', emoji: '✨' };
+
+      const ocioSlots = makeEmptySlots();
+      ocioSlots[0] = { name: 'Instagram', url: 'https://www.instagram.com', color: '#e11d48', iconMode: 'favicon', emoji: '📸' };
+      ocioSlots[1] = { name: 'TikTok', url: 'https://www.tiktok.com', color: '#0f172a', iconMode: 'favicon', emoji: '🎵' };
+      ocioSlots[2] = { name: 'Disney+', url: 'https://www.disneyplus.com', color: '#2563eb', iconMode: 'favicon', emoji: '🏰' };
+      ocioSlots[3] = { name: 'Steam', url: 'https://store.steampowered.com', color: '#334155', iconMode: 'favicon', emoji: '🕹️' };
+      ocioSlots[4] = { name: 'Pinterest', url: 'https://www.pinterest.com', color: '#dc2626', iconMode: 'favicon', emoji: '📌' };
+
+      return {
+        theme: 'dark',
+        bgStyle: 'aurora',
+        activeBoardId: 'inicio',
+        boards: [
+          { id: 'inicio', name: 'Inicio', emoji: '🚀', slots: inicioSlots },
+          { id: 'trabajo', name: 'Trabajo', emoji: '💼', slots: trabajoSlots },
+          { id: 'ocio', name: 'Entretenimiento', emoji: '🎮', slots: ocioSlots }
+        ]
+      };
+    }
+
+    // =========================================================================
+    // ESTADO GLOBAL Y PERSISTENCIA
+    // =========================================================================
+    let appState = loadData();
+    let editMode = false;
+    let draggedSlotIndex = null;
+    let searchFilterText = '';
+    let confirmCallback = null;
+    let gdriveConfig = loadGDriveConfig();
+    let gdriveTokenClient = null;
+    let gdriveSyncTimer = null;
+    // Tableros bloqueados que ya han sido desbloqueados temporalmente en esta sesión
+    const unlockedBoardIds = new Set();
+
+    // =========================================================================
+    // CIFRADO PROGRESIVO PARA JSON (+1, +2, +3... por cada letra a-z / A-Z)
+    // Ejemplo: "www.pepe.com" -> "xyz.tjvl.kxw"
+    // =========================================================================
+    function progressiveCipher(text, direction = 1) {
+      if (typeof text !== 'string') return text;
+      let shift = 1;
+      let out = '';
+      for (let i = 0; i < text.length; i++) {
+        const code = text.charCodeAt(i);
+        if (code >= 97 && code <= 122) {
+          // a-z
+          const offset = (code - 97 + direction * shift) % 26;
+          out += String.fromCharCode(97 + ((offset + 26) % 26));
+          shift++;
+        } else if (code >= 65 && code <= 90) {
+          // A-Z
+          const offset = (code - 65 + direction * shift) % 26;
+          out += String.fromCharCode(65 + ((offset + 26) % 26));
+          shift++;
+        } else {
+          out += text[i];
+        }
+      }
+      return out;
+    }
+
+    function serializeStateForJson(state) {
+      const clone = JSON.parse(JSON.stringify(state));
+      clone._encrypted = true;
+      clone.boards = (clone.boards || []).map(board => ({
+        ...board,
+        lockPassword: board.lockPassword ? progressiveCipher(board.lockPassword, 1) : '',
+        slots: (board.slots || []).map(tile => {
+          if (!tile) return null;
+          return {
+            ...tile,
+            url: progressiveCipher(tile.url || '', 1),
+            name: progressiveCipher(tile.name || '', 1)
+          };
+        })
+      }));
+      return clone;
+    }
+
+    // Operación inversa de serializeStateForJson (admite también respaldos sin cifrar)
+    function deserializeStateFromJson(data) {
+      if (!data || !Array.isArray(data.boards)) return null;
+      const clone = JSON.parse(JSON.stringify(data));
+      const encrypted = Boolean(clone._encrypted);
+      delete clone._encrypted;
+      if (!encrypted) return clone;
+      clone.boards = clone.boards.map(board => ({
+        ...board,
+        lockPassword: board.lockPassword ? progressiveCipher(board.lockPassword, -1) : '',
+        slots: (board.slots || []).map(tile => {
+          if (!tile) return null;
+          return {
+            ...tile,
+            url: progressiveCipher(tile.url || '', -1),
+            name: progressiveCipher(tile.name || '', -1)
+          };
+        })
+      }));
+      return clone;
+    }
+
+    function loadGDriveConfig() {
+      try {
+        const raw = localStorage.getItem(GDRIVE_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return {
+          clientId: parsed.clientId || DEFAULT_GOOGLE_CLIENT_ID || '',
+          connected: Boolean(parsed.connected),
+          accessToken: parsed.accessToken || null,
+          tokenExpiry: parsed.tokenExpiry || 0,
+          fileId: parsed.fileId || null,
+          lastSync: parsed.lastSync || null
+        };
+      } catch (err) {
+        console.error('Error al cargar configuración de Drive:', err);
+        return {
+          clientId: DEFAULT_GOOGLE_CLIENT_ID || '',
+          connected: false,
+          accessToken: null,
+          tokenExpiry: 0,
+          fileId: null,
+          lastSync: null
+        };
+      }
+    }
+
+    function saveGDriveConfig() {
+      try {
+        localStorage.setItem(GDRIVE_STORAGE_KEY, JSON.stringify(gdriveConfig));
+      } catch (err) {
+        console.error('Error al guardar configuración de Drive:', err);
+      }
+    }
+
+    function updateDriveUI() {
+      const dot = document.getElementById('driveStatusDot');
+      const modalDot = document.getElementById('driveModalStatusDot');
+      const statusText = document.getElementById('driveModalStatusText');
+      const lastSyncEl = document.getElementById('driveModalLastSync');
+      const connectBtn = document.getElementById('driveConnectBtn');
+      const syncBtn = document.getElementById('driveSyncNowBtn');
+      const disconnectBtn = document.getElementById('driveDisconnectBtn');
+      const clientIdInput = document.getElementById('driveClientIdInput');
+
+      if (clientIdInput && !clientIdInput.value && gdriveConfig.clientId) {
+        clientIdInput.value = gdriveConfig.clientId;
+      }
+
+      if (gdriveConfig.connected) {
+        dot.className = 'absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-500';
+        modalDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+        statusText.textContent = 'Sincronizado con Google Drive';
+        lastSyncEl.textContent = gdriveConfig.lastSync
+          ? `Última sincronización: ${new Date(gdriveConfig.lastSync).toLocaleString('es-ES')}`
+          : 'Conectado y listo para sincronizar';
+        connectBtn.classList.add('hidden');
+        syncBtn.classList.remove('hidden');
+        disconnectBtn.classList.remove('hidden');
+      } else {
+        dot.className = 'absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-slate-400';
+        modalDot.className = 'w-2.5 h-2.5 rounded-full bg-slate-400';
+        statusText.textContent = 'No conectado';
+        lastSyncEl.textContent = 'Guardado solo en este navegador';
+        connectBtn.classList.remove('hidden');
+        syncBtn.classList.add('hidden');
+        disconnectBtn.classList.add('hidden');
+      }
+    }
+
+    function hasValidDriveToken() {
+      return Boolean(gdriveConfig.accessToken && Date.now() < gdriveConfig.tokenExpiry - 60000);
+    }
+
+    function ensureDriveToken(callback) {
+      if (hasValidDriveToken()) {
+        callback(gdriveConfig.accessToken);
+        return;
+      }
+      const clientId = (document.getElementById('driveClientIdInput').value || gdriveConfig.clientId || '').trim();
+      if (!clientId) {
+        showToast('Introduce tu Google OAuth Client ID primero.', 'error');
+        return;
+      }
+      if (!window.google || !google.accounts || !google.accounts.oauth2) {
+        showToast('La librería de Google aún está cargando. Inténtalo en un segundo.', 'error');
+        return;
+      }
+      gdriveConfig.clientId = clientId;
+      saveGDriveConfig();
+
+      gdriveTokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: GDRIVE_SCOPE,
+        callback: (resp) => {
+          if (resp.error) {
+            showToast('No se pudo conectar con Google Drive.', 'error');
+            return;
+          }
+          gdriveConfig.accessToken = resp.access_token;
+          gdriveConfig.tokenExpiry = Date.now() + (resp.expires_in * 1000);
+          gdriveConfig.connected = true;
+          saveGDriveConfig();
+          updateDriveUI();
+          callback(resp.access_token);
+        }
+      });
+      gdriveTokenClient.requestAccessToken({ prompt: gdriveConfig.connected ? '' : 'consent' });
+    }
+
+    async function findDriveFile(token) {
+      const q = encodeURIComponent(`name='${GDRIVE_FILE_NAME}' and trashed=false`);
+      const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)&spaces=drive`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (!res.ok) throw new Error('Error buscando archivo en Drive');
+      const data = await res.json();
+      return data.files && data.files.length > 0 ? data.files[0] : null;
+    }
+
+    async function uploadToDrive(token, existingFileId = null) {
+      const fileId = existingFileId || gdriveConfig.fileId;
+      const metadata = { name: GDRIVE_FILE_NAME, mimeType: 'application/json' };
+      const boundary = 'flaplash_boundary_' + Date.now();
+      const body = [
+        `--${boundary}`,
+        'Content-Type: application/json; charset=UTF-8',
+        '',
+        JSON.stringify(metadata),
+        `--${boundary}`,
+        'Content-Type: application/json',
+        '',
+        JSON.stringify(serializeStateForJson(appState), null, 2),
+        `--${boundary}--`
+      ].join('\r\n');
+
+      const url = fileId
+        ? `https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=multipart`
+        : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+
+      const res = await fetch(url, {
+        method: fileId ? 'PATCH' : 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': `multipart/related; boundary=${boundary}`
+        },
+        body
+      });
+      if (!res.ok) throw new Error('Error subiendo archivo a Drive');
+      const result = await res.json();
+      gdriveConfig.fileId = result.id;
+      gdriveConfig.lastSync = new Date().toISOString();
+      saveGDriveConfig();
+      updateDriveUI();
+    }
+
+    async function syncWithDrive(pullIfFound = false) {
+      try {
+        ensureDriveToken(async (token) => {
+          const dot = document.getElementById('driveStatusDot');
+          dot.className = 'absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+          try {
+            const file = await findDriveFile(token);
+            if (file && pullIfFound) {
+              const dlRes = await fetch(`https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`, {
+                headers: { Authorization: `Bearer ${token}` }
+              });
+              if (dlRes.ok) {
+                const rawCloudData = await dlRes.json();
+                const cloudData = deserializeStateFromJson(rawCloudData);
+                if (cloudData && Array.isArray(cloudData.boards) && cloudData.boards.length > 0) {
+                  appState = cloudData;
+                  localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                  gdriveConfig.fileId = file.id;
+                  gdriveConfig.lastSync = new Date().toISOString();
+                  saveGDriveConfig();
+                  renderAll();
+                  updateDriveUI();
+                  showToast('Tableros sincronizados desde Google Drive', 'success');
+                  return;
+                }
+              }
+            }
+            await uploadToDrive(token, file ? file.id : null);
+            showToast('Guardado en Google Drive', 'success');
+          } catch (err) {
+            console.error(err);
+            updateDriveUI();
+            showToast('Error al sincronizar con Google Drive', 'error');
+          }
+        });
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function scheduleDriveSync() {
+      if (!gdriveConfig.connected || !hasValidDriveToken()) return;
+      clearTimeout(gdriveSyncTimer);
+      gdriveSyncTimer = setTimeout(() => {
+        uploadToDrive(gdriveConfig.accessToken).catch(err => console.error('Auto-sync error:', err));
+      }, 1200);
+    }
+
+    async function autoPullFromDrive() {
+      if (!gdriveConfig.connected || !hasValidDriveToken()) return;
+      const dot = document.getElementById('driveStatusDot');
+      try {
+        if (dot) dot.className = 'absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+        const file = await findDriveFile(gdriveConfig.accessToken);
+        if (!file) {
+          updateDriveUI();
+          return;
+        }
+        const dlRes = await fetch(`https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`, {
+          headers: { Authorization: `Bearer ${gdriveConfig.accessToken}` }
+        });
+        const rawCloudData = await dlRes.json();
+        const cloudData = deserializeStateFromJson(rawCloudData);
+        if (cloudData && Array.isArray(cloudData.boards) && cloudData.boards.length > 0) {
+          appState = cloudData;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+          gdriveConfig.fileId = file.id;
+          gdriveConfig.lastSync = new Date().toISOString();
+          saveGDriveConfig();
+          renderAll();
+        }
+      } catch (err) {
+        console.error('Auto-pull Drive error:', err);
+      } finally {
+        updateDriveUI();
+      }
+    }
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getDefaultData();
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.boards) || parsed.boards.length === 0) {
+          return getDefaultData();
+        }
+        return parsed;
+      } catch (err) {
+        console.error('Error al cargar datos de FlapLash:', err);
+        return getDefaultData();
+      }
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        scheduleDriveSync();
+      } catch (err) {
+        console.error('Error al guardar datos de FlapLash:', err);
+        showToast('No se pudieron guardar los cambios localmente.', 'error');
+      }
+    }
+
+    function getActiveBoard() {
+      let board = appState.boards.find(b => b.id === appState.activeBoardId);
+      if (!board) {
+        board = appState.boards[0];
+        appState.activeBoardId = board.id;
+      }
+      return board;
+    }
+
+    // Normaliza URLs agregando https:// si falta
+    function normalizeUrl(url) {
+      const trimmed = (url || '').trim();
+      if (!trimmed) return '';
+      if (/^https?:\/\//i.test(trimmed)) return trimmed;
+      return 'https://' + trimmed;
+    }
+
+    // Obtiene el favicon de un sitio mediante el servicio de Google
+    function getFaviconUrl(url) {
+      try {
+        const parsed = new URL(normalizeUrl(url));
+        return `https://www.google.com/s2/favicons?sz=128&domain=${encodeURIComponent(parsed.hostname)}`;
+      } catch {
+        return '';
+      }
+    }
+
+    function getInitials(name) {
+      const words = (name || 'FL').trim().split(/\s+/);
+      if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
+      return (name || 'FL').slice(0, 2).toUpperCase();
+    }
+
+    // =========================================================================
+    // NOTIFICACIONES TOAST Y MODALES
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const colors = {
+        info: 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900',
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white'
+      };
+      toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl text-xs font-semibold shadow-xl transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 2600);
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      confirmCallback = onConfirm;
+      openModal('confirmModal');
+    }
+
+    // =========================================================================
+    // RENDERIZADO DE INTERFAZ
+    // =========================================================================
+    function applyThemeAndBg() {
+      const htmlEl = document.documentElement;
+      if (appState.theme === 'light') {
+        htmlEl.classList.remove('dark');
+      } else {
+        htmlEl.classList.add('dark');
+      }
+
+      const bgObj = BG_STYLES.find(b => b.id === appState.bgStyle) || BG_STYLES[1];
+      const bgLayer = document.getElementById('bgLayer');
+      bgLayer.style.backgroundImage = bgObj.css;
+    }
+
+    function renderTabs() {
+      const container = document.getElementById('tabsContainer');
+      container.innerHTML = '';
+
+      appState.boards.forEach(board => {
+        const isActive = board.id === appState.activeBoardId;
+        const btn = document.createElement('button');
+        btn.className = `px-3.5 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 whitespace-nowrap ${
+          isActive
+            ? 'bg-sky-500 text-white shadow-md shadow-sky-500/25'
+            : 'bg-slate-200/70 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 hover:bg-slate-300/70 dark:hover:bg-slate-700'
+        }`;
+        const lockBadge = board.locked ? `<span class="text-[10px]" title="Tablero protegido">🔒</span>` : '';
+        btn.innerHTML = `<span>${board.emoji || '📁'}</span><span>${escapeHtml(board.name)}</span>${lockBadge}`;
+        btn.addEventListener('click', () => {
+          appState.activeBoardId = board.id;
+          saveData();
+          renderAll();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function renderTileIconHTML(tile) {
+      if (tile.iconMode === 'emoji') {
+        return `<span class="text-2xl sm:text-3xl leading-none select-none">${escapeHtml(tile.emoji || '🌐')}</span>`;
+      }
+      if (tile.iconMode === 'initials') {
+        return `<span class="text-lg sm:text-xl font-extrabold tracking-tight select-none">${escapeHtml(getInitials(tile.name))}</span>`;
+      }
+      const favicon = getFaviconUrl(tile.url);
+      if (!favicon) {
+        return `<span class="text-lg sm:text-xl font-extrabold tracking-tight select-none">${escapeHtml(getInitials(tile.name))}</span>`;
+      }
+      const fallback = escapeHtml(getInitials(tile.name));
+      return `<img src="${favicon}" alt="${escapeHtml(tile.name)}" class="w-10 h-10 sm:w-12 sm:h-12 object-contain rounded-lg" onerror="this.outerHTML='<span class=\\'text-lg sm:text-xl font-extrabold tracking-tight select-none\\'>${fallback}</span>'" />`;
+    }
+
+    function updateBoardLockButton(board) {
+      const openIcon = document.getElementById('boardLockIconOpen');
+      const closedIcon = document.getElementById('boardLockIconClosed');
+      const textEl = document.getElementById('boardLockBtnText');
+      const btn = document.getElementById('toggleBoardLockBtn');
+      const isCurrentlyLocked = Boolean(board.locked && !unlockedBoardIds.has(board.id));
+
+      if (isCurrentlyLocked) {
+        openIcon.classList.add('hidden');
+        closedIcon.classList.remove('hidden');
+        textEl.textContent = 'Bloqueado';
+        btn.title = 'Desbloquear tablero con contraseña';
+      } else if (board.locked) {
+        openIcon.classList.remove('hidden');
+        closedIcon.classList.add('hidden');
+        textEl.textContent = 'Cerrar candado';
+        btn.title = 'Volver a cerrar el candado de este tablero';
+      } else {
+        openIcon.classList.remove('hidden');
+        closedIcon.classList.add('hidden');
+        textEl.textContent = 'Bloquear';
+        btn.title = 'Proteger tablero con contraseña';
+      }
+    }
+
+    function renderGrid() {
+      const board = getActiveBoard();
+      const grid = document.getElementById('tilesGrid');
+      grid.innerHTML = '';
+
+      // Actualizar encabezado del tablero activo y estado del candado
+      document.getElementById('activeBoardEmoji').textContent = board.emoji || '📁';
+      document.getElementById('activeBoardName').textContent = board.name;
+      updateBoardLockButton(board);
+
+      const filledCount = board.slots.filter(Boolean).length;
+      const isLockedHidden = Boolean(board.locked && !unlockedBoardIds.has(board.id));
+      document.getElementById('activeBoardCount').textContent = isLockedHidden
+        ? 'Protegido'
+        : `${filledCount} ${filledCount === 1 ? 'enlace' : 'enlaces'}`;
+
+      // Si el tablero está bloqueado y no se ha introducido la contraseña, ocultar su contenido
+      if (isLockedHidden) {
+        grid.className = 'w-full';
+        const lockCard = document.createElement('div');
+        lockCard.className = 'max-w-md mx-auto my-8 p-6 rounded-2xl bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 shadow-xl text-center space-y-4';
+        lockCard.innerHTML = `
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-500/15 text-amber-500 flex items-center justify-center">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0110 0v4"></path>
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">Tablero bloqueado</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Introduce la contraseña para ver los accesos de <strong>${escapeHtml(board.name)}</strong>.</p>
+          </div>
+          <form id="inlineUnlockForm" class="flex items-center gap-2">
+            <input id="inlineUnlockPassword" type="password" required placeholder="Contraseña..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            <button type="submit" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-white transition">Abrir</button>
+          </form>
+        `;
+        grid.appendChild(lockCard);
+        const inlineForm = document.getElementById('inlineUnlockForm');
+        inlineForm.addEventListener('submit', e => {
+          e.preventDefault();
+          const pwd = document.getElementById('inlineUnlockPassword').value;
+          if (pwd === board.lockPassword) {
+            unlockedBoardIds.add(board.id);
+            renderGrid();
+            showToast('Tablero desbloqueado', 'success');
+          } else {
+            showToast('Contraseña incorrecta', 'error');
+            document.getElementById('inlineUnlockPassword').value = '';
+          }
+        });
+        return;
+      }
+
+      grid.className = 'grid grid-cols-3 sm:grid-cols-5 md:grid-cols-8 lg:grid-cols-10 gap-2 sm:gap-2.5';
+
+      // Asegurar siempre SLOTS_PER_BOARD espacios
+      while (board.slots.length < SLOTS_PER_BOARD) board.slots.push(null);
+
+      board.slots.forEach((tile, index) => {
+        const slotEl = document.createElement('div');
+        slotEl.dataset.slotIndex = index;
+        slotEl.className = 'relative aspect-square rounded-2xl';
+
+        // Eventos de arrastrar y soltar (zona receptora)
+        slotEl.addEventListener('dragover', e => {
+          e.preventDefault();
+          slotEl.classList.add('drag-over');
+        });
+        slotEl.addEventListener('dragleave', () => {
+          slotEl.classList.remove('drag-over');
+        });
+        slotEl.addEventListener('drop', e => {
+          e.preventDefault();
+          slotEl.classList.remove('drag-over');
+          if (draggedSlotIndex === null || draggedSlotIndex === index) return;
+
+          const temp = board.slots[index];
+          board.slots[index] = board.slots[draggedSlotIndex];
+          board.slots[draggedSlotIndex] = temp;
+          draggedSlotIndex = null;
+          saveData();
+          renderGrid();
+        });
+
+        // Filtrado por texto de búsqueda local
+        const matchesFilter = !searchFilterText || (tile && (
+          tile.name.toLowerCase().includes(searchFilterText) ||
+          tile.url.toLowerCase().includes(searchFilterText)
+        ));
+
+        if (tile) {
+          const card = document.createElement('div');
+          card.draggable = true;
+          card.style.backgroundColor = tile.color || '#2563eb';
+          card.className = `tile-card group w-full h-full rounded-2xl shadow-tile hover:shadow-tile-hover text-white flex flex-col items-center justify-center p-2 cursor-pointer relative overflow-hidden select-none ${
+            !matchesFilter ? 'opacity-25 grayscale' : ''
+          }`;
+
+          // Brillo sutil superior
+          const sheen = document.createElement('div');
+          sheen.className = 'absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/15 to-transparent pointer-events-none';
+          card.appendChild(sheen);
+
+          // Icono + Título
+          const content = document.createElement('div');
+          content.className = 'relative z-10 flex flex-col items-center justify-center gap-1 w-full';
+          content.innerHTML = `
+            <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center shadow-inner overflow-hidden">
+              ${renderTileIconHTML(tile)}
+            </div>
+            <span class="text-[10px] sm:text-[11px] font-semibold text-center leading-tight line-clamp-1 px-1 drop-shadow">${escapeHtml(tile.name)}</span>
+          `;
+          card.appendChild(content);
+
+          // Botones de acción (Editar / Eliminar)
+          const actions = document.createElement('div');
+          actions.className = `absolute top-1.5 right-1.5 z-20 flex items-center gap-1 transition-opacity ${
+            editMode ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+          }`;
+
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.title = 'Editar bloque';
+          editBtn.className = 'w-6 h-6 rounded-lg bg-black/45 hover:bg-black/70 text-white flex items-center justify-center transition';
+          editBtn.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>`;
+          editBtn.addEventListener('click', e => {
+            e.stopPropagation();
+            openTileModal(index);
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.title = 'Eliminar bloque';
+          delBtn.className = 'w-6 h-6 rounded-lg bg-rose-600/80 hover:bg-rose-600 text-white flex items-center justify-center transition';
+          delBtn.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"></path></svg>`;
+          delBtn.addEventListener('click', e => {
+            e.stopPropagation();
+            openConfirmModal(
+              'Eliminar bloque',
+              `¿Deseas quitar "${tile.name}" de este tablero?`,
+              () => {
+                board.slots[index] = null;
+                saveData();
+                renderGrid();
+                showToast('Bloque eliminado', 'info');
+              }
+            );
+          });
+
+          actions.appendChild(editBtn);
+          actions.appendChild(delBtn);
+          card.appendChild(actions);
+
+          // Clic en la tarjeta: abrir enlace (o editar si está en modo edición)
+          card.addEventListener('click', () => {
+            if (editMode) {
+              openTileModal(index);
+            } else {
+              window.open(normalizeUrl(tile.url), '_blank', 'noopener,noreferrer');
+            }
+          });
+
+          // Eventos de arrastre
+          card.addEventListener('dragstart', e => {
+            draggedSlotIndex = index;
+            card.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', String(index));
+          });
+          card.addEventListener('dragend', () => {
+            card.classList.remove('dragging');
+            draggedSlotIndex = null;
+          });
+
+          slotEl.appendChild(card);
+        } else {
+          // Espacio vacío clicable para agregar un bloque
+          const emptyBtn = document.createElement('button');
+          emptyBtn.type = 'button';
+          emptyBtn.title = 'Agregar nuevo enlace aquí';
+          emptyBtn.className = `w-full h-full rounded-2xl border border-dashed border-slate-300/90 dark:border-slate-700/80 bg-white/35 dark:bg-slate-900/35 hover:bg-white/70 dark:hover:bg-slate-800/60 hover:border-sky-500/70 transition flex items-center justify-center group ${
+            editMode ? 'opacity-100' : 'opacity-65 hover:opacity-100'
+          }`;
+          emptyBtn.innerHTML = `
+            <span class="w-8 h-8 rounded-full bg-slate-200/70 dark:bg-slate-800/70 group-hover:bg-sky-500/20 text-slate-400 group-hover:text-sky-500 flex items-center justify-center transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"></path></svg>
+            </span>
+          `;
+          emptyBtn.addEventListener('click', () => openTileModal(index));
+          slotEl.appendChild(emptyBtn);
+        }
+
+        grid.appendChild(slotEl);
+      });
+    }
+
+    function renderAll() {
+      applyThemeAndBg();
+      renderTabs();
+      renderGrid();
+    }
+
+    // =========================================================================
+    // LÓGICA DE FORMULARIOS Y ACCIONES
+    // =========================================================================
+    function buildColorPalette() {
+      const container = document.getElementById('colorPalette');
+      container.innerHTML = '';
+      PALETTE_COLORS.forEach(color => {
+        const swatch = document.createElement('button');
+        swatch.type = 'button';
+        swatch.style.backgroundColor = color;
+        swatch.dataset.color = color;
+        swatch.className = 'w-7 h-7 rounded-full border-2 border-transparent hover:scale-110 transition shadow-sm';
+        swatch.addEventListener('click', () => {
+          document.getElementById('tileColor').value = color;
+          updateColorSelection();
+          updateTilePreview();
+        });
+        container.appendChild(swatch);
+      });
+    }
+
+    function updateColorSelection() {
+      const current = document.getElementById('tileColor').value;
+      document.querySelectorAll('#colorPalette button').forEach(btn => {
+        if (btn.dataset.color === current) {
+          btn.classList.add('ring-2', 'ring-offset-2', 'ring-sky-500', 'dark:ring-offset-slate-900');
+        } else {
+          btn.classList.remove('ring-2', 'ring-offset-2', 'ring-sky-500', 'dark:ring-offset-slate-900');
+        }
+      });
+    }
+
+    function updateTilePreview() {
+      const name = document.getElementById('tileName').value.trim() || 'Nombre';
+      const url = document.getElementById('tileUrl').value.trim();
+      const color = document.getElementById('tileColor').value;
+      const iconMode = document.getElementById('tileIconMode').value;
+      const emoji = document.getElementById('tileEmoji').value.trim() || '🌐';
+
+      document.getElementById('emojiInputWrapper').classList.toggle('hidden', iconMode !== 'emoji');
+      document.getElementById('tilePreview').style.backgroundColor = color;
+      document.getElementById('tilePreviewLabel').textContent = name;
+      document.getElementById('tilePreviewIcon').innerHTML = renderTileIconHTML({ name, url, iconMode, emoji });
+    }
+
+    function openTileModal(slotIndex) {
+      const board = getActiveBoard();
+      const existing = board.slots[slotIndex];
+
+      document.getElementById('tileSlotIndex').value = slotIndex;
+      const deleteBtn = document.getElementById('deleteTileFromModalBtn');
+
+      if (existing) {
+        document.getElementById('tileModalTitle').textContent = 'Editar acceso directo';
+        document.getElementById('tileUrl').value = existing.url || '';
+        document.getElementById('tileName').value = existing.name || '';
+        document.getElementById('tileColor').value = existing.color || '#2563eb';
+        document.getElementById('tileIconMode').value = existing.iconMode || 'favicon';
+        document.getElementById('tileEmoji').value = existing.emoji || '🚀';
+        deleteBtn.classList.remove('hidden');
+      } else {
+        document.getElementById('tileModalTitle').textContent = 'Nuevo acceso directo';
+        document.getElementById('tileUrl').value = '';
+        document.getElementById('tileName').value = '';
+        document.getElementById('tileColor').value = PALETTE_COLORS[Math.floor(Math.random() * 10)];
+        document.getElementById('tileIconMode').value = 'favicon';
+        document.getElementById('tileEmoji').value = '🚀';
+        deleteBtn.classList.add('hidden');
+      }
+
+      updateColorSelection();
+      updateTilePreview();
+      openModal('tileModal');
+      setTimeout(() => document.getElementById('tileUrl').focus(), 50);
+    }
+
+    function buildBgOptions() {
+      const grid = document.getElementById('bgOptionsGrid');
+      grid.innerHTML = '';
+      BG_STYLES.forEach(bg => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'rounded-xl p-2 border-2 border-slate-200 dark:border-slate-700 hover:border-sky-500 transition flex flex-col items-center gap-1.5';
+        card.innerHTML = `
+          <div class="w-full h-14 rounded-lg bg-slate-100 dark:bg-slate-800" style="background-image: ${bg.css};"></div>
+          <span class="text-xs font-semibold">${bg.name}</span>
+        `;
+        card.addEventListener('click', () => {
+          appState.bgStyle = bg.id;
+          saveData();
+          applyThemeAndBg();
+          closeModal('bgModal');
+          showToast(`Fondo cambiado a "${bg.name}"`, 'success');
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[s]));
+    }
+
+    // Copiar texto al portapapeles de forma compatible con iframes
+    function copyTextFallback(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Respaldo copiado al portapapeles', 'success');
+      } catch {
+        showToast('No se pudo copiar automáticamente', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // ENLACE DE EVENTOS
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      buildColorPalette();
+      buildBgOptions();
+      renderAll();
+      updateDriveUI();
+      // Sincronización automática al abrir o recargar la página
+      autoPullFromDrive();
+
+      // Sincronización automática al volver a esta pestaña
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          autoPullFromDrive();
+        }
+      });
+
+      // Cerrar modales con botón X o Cancelar
+      document.querySelectorAll('[data-close-modal]').forEach(btn => {
+        btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+      });
+
+      // Cerrar modal al hacer clic en el fondo oscuro
+      ['tileModal', 'boardModal', 'bgModal', 'backupModal', 'confirmModal', 'driveModal', 'helpModal', 'lockModal'].forEach(id => {
+        const el = document.getElementById(id);
+        el.addEventListener('click', e => {
+          if (e.target === el) closeModal(id);
+        });
+      });
+
+      // Gestión del candado por tablero
+      document.getElementById('toggleBoardLockBtn').addEventListener('click', () => {
+        const board = getActiveBoard();
+        const modeInput = document.getElementById('lockModalMode');
+        const titleEl = document.getElementById('lockModalTitle');
+        const descEl = document.getElementById('lockModalDesc');
+        const submitBtn = document.getElementById('lockModalSubmitBtn');
+        const removeBtn = document.getElementById('removeBoardLockBtn');
+        const pwdInput = document.getElementById('lockPasswordInput');
+        pwdInput.value = '';
+
+        if (board.locked && unlockedBoardIds.has(board.id)) {
+          // Ya está protegido pero abierto en esta sesión: ofrecer volver a cerrarlo
+          unlockedBoardIds.delete(board.id);
+          renderGrid();
+          showToast(`Candado cerrado en "${board.name}"`, 'info');
+          return;
+        }
+
+        if (board.locked) {
+          modeInput.value = 'unlock';
+          titleEl.textContent = `Desbloquear "${board.name}"`;
+          descEl.textContent = 'Introduce la contraseña para ver el contenido de este tablero.';
+          submitBtn.textContent = 'Desbloquear';
+          removeBtn.classList.remove('hidden');
+        } else {
+          modeInput.value = 'lock';
+          titleEl.textContent = `Bloquear "${board.name}"`;
+          descEl.textContent = 'Crea una contraseña para cerrar el candado y ocultar los enlaces de este tablero.';
+          submitBtn.textContent = 'Cerrar candado';
+          removeBtn.classList.add('hidden');
+        }
+        openModal('lockModal');
+        setTimeout(() => pwdInput.focus(), 50);
+      });
+
+      document.getElementById('lockForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const board = getActiveBoard();
+        const mode = document.getElementById('lockModalMode').value;
+        const pwd = document.getElementById('lockPasswordInput').value;
+        if (!pwd) return;
+
+        if (mode === 'lock') {
+          board.locked = true;
+          board.lockPassword = pwd;
+          unlockedBoardIds.delete(board.id);
+          saveData();
+          renderAll();
+          closeModal('lockModal');
+          showToast(`Tablero "${board.name}" protegido`, 'success');
+        } else {
+          if (pwd === board.lockPassword) {
+            unlockedBoardIds.add(board.id);
+            renderAll();
+            closeModal('lockModal');
+            showToast(`Tablero "${board.name}" desbloqueado`, 'success');
+          } else {
+            showToast('Contraseña incorrecta', 'error');
+          }
+        }
+      });
+
+      document.getElementById('removeBoardLockBtn').addEventListener('click', () => {
+        const board = getActiveBoard();
+        const pwd = document.getElementById('lockPasswordInput').value;
+        if (pwd !== board.lockPassword) {
+          showToast('Introduce la contraseña actual para quitar el candado.', 'error');
+          return;
+        }
+        board.locked = false;
+        board.lockPassword = '';
+        unlockedBoardIds.delete(board.id);
+        saveData();
+        renderAll();
+        closeModal('lockModal');
+        showToast(`Candado eliminado de "${board.name}"`, 'info');
+      });
+
+      // Modales de Google Drive y Ayuda (?)
+      document.getElementById('openDriveModalBtn').addEventListener('click', () => {
+        updateDriveUI();
+        openModal('driveModal');
+      });
+      document.getElementById('openHelpModalBtn').addEventListener('click', () => openModal('helpModal'));
+      document.getElementById('driveToHelpBtn').addEventListener('click', () => {
+        closeModal('driveModal');
+        openModal('helpModal');
+      });
+      document.getElementById('driveConnectBtn').addEventListener('click', () => syncWithDrive(true));
+      document.getElementById('driveSyncNowBtn').addEventListener('click', () => syncWithDrive(true));
+      document.getElementById('driveDisconnectBtn').addEventListener('click', () => {
+        gdriveConfig.connected = false;
+        gdriveConfig.accessToken = null;
+        gdriveConfig.tokenExpiry = 0;
+        gdriveConfig.fileId = null;
+        gdriveConfig.lastSync = null;
+        saveGDriveConfig();
+        updateDriveUI();
+        showToast('Desconectado de Google Drive', 'info');
+      });
+
+      // Cerrar modal al hacer clic en el fondo oscuro
+      ['tileModal', 'boardModal', 'bgModal', 'backupModal', 'confirmModal'].forEach(id => {
+        const el = document.getElementById(id);
+        el.addEventListener('click', e => {
+          if (e.target === el) closeModal(id);
+        });
+      });
+
+      // Confirmación personalizada
+      document.getElementById('confirmCancelBtn').addEventListener('click', () => {
+        confirmCallback = null;
+        closeModal('confirmModal');
+      });
+      document.getElementById('confirmOkBtn').addEventListener('click', () => {
+        if (typeof confirmCallback === 'function') confirmCallback();
+        confirmCallback = null;
+        closeModal('confirmModal');
+      });
+
+      // Tema Claro / Oscuro
+      document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        appState.theme = appState.theme === 'dark' ? 'light' : 'dark';
+        saveData();
+        applyThemeAndBg();
+      });
+
+      // Modo Edición
+      const toggleEditMode = () => {
+        editMode = !editMode;
+        const btn = document.getElementById('toggleEditModeBtn');
+        const banner = document.getElementById('editModeBanner');
+        btn.classList.toggle('bg-sky-500', editMode);
+        btn.classList.toggle('text-white', editMode);
+        btn.classList.toggle('dark:bg-sky-500', editMode);
+        banner.classList.toggle('hidden', !editMode);
+        renderGrid();
+      };
+      document.getElementById('toggleEditModeBtn').addEventListener('click', toggleEditMode);
+      document.getElementById('closeEditBannerBtn').addEventListener('click', toggleEditMode);
+
+      // Buscador web + filtro instantáneo local
+      document.getElementById('searchInput').addEventListener('input', e => {
+        searchFilterText = e.target.value.trim().toLowerCase();
+        renderGrid();
+      });
+      document.getElementById('searchForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const query = document.getElementById('searchInput').value.trim();
+        if (!query) return;
+        const engine = document.getElementById('searchEngine').value;
+        const urls = {
+          google: `https://www.google.com/search?q=${encodeURIComponent(query)}`,
+          duckduckgo: `https://duckduckgo.com/?q=${encodeURIComponent(query)}`,
+          bing: `https://www.bing.com/search?q=${encodeURIComponent(query)}`,
+          youtube: `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`
+        };
+        window.open(urls[engine] || urls.google, '_blank', 'noopener,noreferrer');
+      });
+
+      // Eventos del formulario de bloques
+      ['tileUrl', 'tileName', 'tileIconMode', 'tileEmoji'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateTilePreview);
+      });
+
+      document.getElementById('tileForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const board = getActiveBoard();
+        const slotIndex = Number(document.getElementById('tileSlotIndex').value);
+        const url = normalizeUrl(document.getElementById('tileUrl').value);
+        const name = document.getElementById('tileName').value.trim();
+        const color = document.getElementById('tileColor').value;
+        const iconMode = document.getElementById('tileIconMode').value;
+        const emoji = document.getElementById('tileEmoji').value.trim() || '🌐';
+
+        if (!url || !name) return;
+
+        board.slots[slotIndex] = { name, url, color, iconMode, emoji };
+        saveData();
+        renderGrid();
+        closeModal('tileModal');
+        showToast(`"${name}" guardado en ${board.name}`, 'success');
+      });
+
+      document.getElementById('deleteTileFromModalBtn').addEventListener('click', () => {
+        const board = getActiveBoard();
+        const slotIndex = Number(document.getElementById('tileSlotIndex').value);
+        const tile = board.slots[slotIndex];
+        if (!tile) return;
+        board.slots[slotIndex] = null;
+        saveData();
+        renderGrid();
+        closeModal('tileModal');
+        showToast(`"${tile.name}" eliminado`, 'info');
+      });
+
+      // Gestión de tableros (Crear / Renombrar / Eliminar)
+      document.getElementById('addBoardBtn').addEventListener('click', () => {
+        document.getElementById('boardEditMode').value = 'create';
+        document.getElementById('boardModalTitle').textContent = 'Nuevo tablero';
+        document.getElementById('boardEmoji').value = '⭐';
+        document.getElementById('boardName').value = '';
+        openModal('boardModal');
+        setTimeout(() => document.getElementById('boardName').focus(), 50);
+      });
+
+      document.getElementById('renameBoardBtn').addEventListener('click', () => {
+        const board = getActiveBoard();
+        document.getElementById('boardEditMode').value = 'rename';
+        document.getElementById('boardModalTitle').textContent = 'Renombrar tablero';
+        document.getElementById('boardEmoji').value = board.emoji || '📁';
+        document.getElementById('boardName').value = board.name;
+        openModal('boardModal');
+        setTimeout(() => document.getElementById('boardName').focus(), 50);
+      });
+
+      document.getElementById('boardForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const mode = document.getElementById('boardEditMode').value;
+        const name = document.getElementById('boardName').value.trim();
+        const emoji = document.getElementById('boardEmoji').value.trim() || '📁';
+        if (!name) return;
+
+        if (mode === 'create') {
+          const newBoard = {
+            id: 'board_' + Date.now(),
+            name,
+            emoji,
+            slots: Array(SLOTS_PER_BOARD).fill(null)
+          };
+          appState.boards.push(newBoard);
+          appState.activeBoardId = newBoard.id;
+          showToast(`Tablero "${name}" creado`, 'success');
+        } else {
+          const board = getActiveBoard();
+          board.name = name;
+          board.emoji = emoji;
+          showToast(`Tablero actualizado a "${name}"`, 'success');
+        }
+        saveData();
+        renderAll();
+        closeModal('boardModal');
+      });
+
+      document.getElementById('deleteBoardBtn').addEventListener('click', () => {
+        if (appState.boards.length <= 1) {
+          showToast('Debes mantener al menos un tablero en FlapLash.', 'error');
+          return;
+        }
+        const board = getActiveBoard();
+        openConfirmModal(
+          'Eliminar tablero',
+          `¿Seguro que deseas eliminar el tablero "${board.name}" y todos sus enlaces?`,
+          () => {
+            appState.boards = appState.boards.filter(b => b.id !== board.id);
+            appState.activeBoardId = appState.boards[0].id;
+            saveData();
+            renderAll();
+            showToast(`Tablero "${board.name}" eliminado`, 'info');
+          }
+        );
+      });
+
+      // Abrir modales de fondo y respaldo
+      document.getElementById('openBgModalBtn').addEventListener('click', () => openModal('bgModal'));
+      document.getElementById('openBackupModalBtn').addEventListener('click', () => openModal('backupModal'));
+
+      // Exportar JSON (con enlaces cifrados)
+      document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        const encryptedPayload = serializeStateForJson(appState);
+        const blob = new Blob([JSON.stringify(encryptedPayload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `flaplach-respaldo-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Respaldo JSON cifrado descargado', 'success');
+      });
+
+      // Copiar JSON al portapapeles (con enlaces cifrados)
+      document.getElementById('copyJsonBtn').addEventListener('click', () => {
+        copyTextFallback(JSON.stringify(serializeStateForJson(appState), null, 2));
+      });
+
+      // Importar JSON (descifra automáticamente si viene cifrado)
+      document.getElementById('importJsonInput').addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const rawParsed = JSON.parse(reader.result);
+            const parsed = deserializeStateFromJson(rawParsed);
+            if (!parsed || !Array.isArray(parsed.boards) || parsed.boards.length === 0) {
+              throw new Error('Formato inválido');
+            }
+            appState = parsed;
+            unlockedBoardIds.clear();
+            saveData();
+            renderAll();
+            closeModal('backupModal');
+            showToast('Respaldo importado correctamente', 'success');
+          } catch {
+            showToast('El archivo JSON no es válido para FlapLash.', 'error');
+          }
+          e.target.value = '';
+        };
+        reader.readAsText(file);
+      });
+
+      // Restablecer datos de ejemplo
+      document.getElementById('resetDemoBtn').addEventListener('click', () => {
+        openConfirmModal(
+          'Restablecer FlapLash',
+          'Esto reemplazará tus tableros actuales por los tableros de ejemplo iniciales. ¿Continuar?',
+          () => {
+            appState = getDefaultData();
+            saveData();
+            renderAll();
+            closeModal('backupModal');
+            showToast('FlapLash restablecido', 'success');
+          }
+        );
+      });
+    });
+  </script>
+</body>
+</html>
