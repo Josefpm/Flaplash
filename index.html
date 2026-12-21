@@ -10,8 +10,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <!-- Google Identity Services (para sincronización privada con Google Drive) -->
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -90,7 +88,7 @@
             <h1 class="text-lg sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-sky-500 to-indigo-500 bg-clip-text text-transparent">
               FlapLash
             </h1>
-            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400">v0.1.1</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400">v0.2.0</span>
           </div>
           <p class="hidden sm:block text-[11px] text-slate-500 dark:text-slate-400 -mt-1">Tu panel visual de enlaces</p>
         </div>
@@ -146,11 +144,11 @@
           </svg>
         </button>
 
-        <button id="openDriveModalBtn" class="relative p-2 rounded-xl bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300/80 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition flex items-center gap-1" title="Sincronizar con Google Drive">
+        <button id="openSyncModalBtn" class="relative p-2 rounded-xl bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300/80 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition flex items-center gap-1" title="Sincronizar con GitHub">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path d="M18 10h-1.26A8 8 0 109 20h9a5 5 0 000-10z"></path>
           </svg>
-          <span id="driveStatusDot" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="syncStatusDot" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-slate-400"></span>
         </button>
 
         <button id="openHelpModalBtn" class="w-8 h-8 rounded-xl bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300/80 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition font-extrabold text-sm flex items-center justify-center" title="Ayuda y sincronización" aria-label="Ayuda">
@@ -420,55 +418,50 @@
     </div>
   </div>
 
-  <!-- MODAL: Sincronización con Google Drive -->
-  <div id="driveModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+  <!-- MODAL: Sincronización con GitHub (Gist privado) -->
+  <div id="syncModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
     <div class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
         <div class="flex items-center gap-2">
-          <h3 class="font-bold text-base">Sincronización Google Drive</h3>
-          <button id="driveToHelpBtn" type="button" class="w-5 h-5 rounded-full bg-sky-500/15 text-sky-500 text-xs font-extrabold hover:bg-sky-500/25 transition" title="¿Cómo funciona?">?</button>
+          <h3 class="font-bold text-base">Sincronización con GitHub</h3>
+          <button id="syncToHelpBtn" type="button" class="w-5 h-5 rounded-full bg-sky-500/15 text-sky-500 text-xs font-extrabold hover:bg-sky-500/25 transition" title="¿Cómo funciona?">?</button>
         </div>
-        <button data-close-modal="driveModal" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg">
+        <button data-close-modal="syncModal" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"></path></svg>
         </button>
       </div>
       <div class="p-5 space-y-4">
         <div class="flex items-center justify-between p-3 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
           <div class="flex items-center gap-2.5">
-            <span id="driveModalStatusDot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+            <span id="syncModalStatusDot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
             <div>
-              <p id="driveModalStatusText" class="text-xs font-bold">No conectado</p>
-              <p id="driveModalLastSync" class="text-[11px] text-slate-500 dark:text-slate-400">Guardado solo en este navegador</p>
+              <p id="syncModalStatusText" class="text-xs font-bold">No conectado</p>
+              <p id="syncModalLastSync" class="text-[11px] text-slate-500 dark:text-slate-400">Guardado solo en este navegador</p>
             </div>
           </div>
-          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">Privado</span>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">Gist secreto</span>
         </div>
 
-        <div>
-          <p class="text-xs text-slate-500 dark:text-slate-400">
-            Inicia sesión con tu cuenta de Google para leer y guardar automáticamente tu archivo privado <strong>flaplash-data.json</strong> en tu propio Drive.
+        <p class="text-xs text-slate-500 dark:text-slate-400">
+          Tus tableros se guardan en el archivo <strong>flaplash-data.json</strong> de un Gist secreto de tu cuenta de GitHub. Se leen al abrir la app, al volver a ella y cada 5 minutos, y se guardan cada vez que cambias algo.
+        </p>
+
+        <div id="syncTokenWrapper" class="space-y-1.5">
+          <label for="syncTokenInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Token de acceso de GitHub</label>
+          <input id="syncTokenInput" type="password" autocomplete="off" spellcheck="false" placeholder="ghp_..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">
+            <a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=FlapLash" target="_blank" rel="noopener noreferrer" class="text-sky-500 font-semibold underline">Crear un token</a> con solo el permiso <code>gist</code>. Se guarda únicamente en este navegador.
           </p>
         </div>
 
-        <details class="rounded-xl bg-slate-100/70 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 px-3 py-2">
-          <summary class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 cursor-pointer select-none">
-            Configuración avanzada (solo administrador)
-          </summary>
-          <div class="mt-2 space-y-1">
-            <label for="driveClientIdInput" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">Google OAuth Client ID</label>
-            <input id="driveClientIdInput" type="text" placeholder="123456789-xxxx.apps.googleusercontent.com" class="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] focus:outline-none focus:ring-2 focus:ring-sky-500" />
-            <p class="text-[10px] text-slate-500 dark:text-slate-400">Si publicas FlapLash, puedes pegar tu Client ID en <code>DEFAULT_GOOGLE_CLIENT_ID</code> dentro del código para que nadie tenga que escribirlo.</p>
-          </div>
-        </details>
-
         <div class="flex flex-wrap gap-2">
-          <button id="driveConnectBtn" type="button" class="flex-1 px-4 py-2.5 rounded-xl text-xs font-semibold bg-sky-500 hover:bg-sky-600 text-white shadow-md shadow-sky-500/20 transition">
-            Conectar con Google
+          <button id="syncConnectBtn" type="button" class="flex-1 px-4 py-2.5 rounded-xl text-xs font-semibold bg-sky-500 hover:bg-sky-600 text-white shadow-md shadow-sky-500/20 transition">
+            Conectar con GitHub
           </button>
-          <button id="driveSyncNowBtn" type="button" class="hidden flex-1 px-4 py-2.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+          <button id="syncNowBtn" type="button" class="hidden flex-1 px-4 py-2.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">
             Sincronizar ahora
           </button>
-          <button id="driveDisconnectBtn" type="button" class="hidden px-4 py-2.5 rounded-xl text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-500 transition">
+          <button id="syncDisconnectBtn" type="button" class="hidden px-4 py-2.5 rounded-xl text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-500 transition">
             Desconectar
           </button>
         </div>
@@ -486,14 +479,15 @@
         </button>
       </div>
       <div class="p-5 space-y-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-h-[75vh] overflow-y-auto">
-        <p><strong>Solo tienes que hacerlo una vez en cada navegador:</strong></p>
+        <p><strong>Una vez:</strong> crea en GitHub un token con solo el permiso <code class="px-1 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-[11px]">gist</code> y guárdalo en un lugar seguro.</p>
+        <p><strong>En cada navegador o móvil:</strong></p>
         <ol class="list-decimal list-inside space-y-2">
           <li>Pulsa el icono de la <strong>nube</strong> en la barra superior.</li>
-          <li>Pulsa <strong>Conectar con Google</strong> y elige tu cuenta.</li>
-          <li>¡Listo! Tus tableros se leerán y guardarán automáticamente en el archivo privado <code class="px-1 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-[11px]">flaplash-data.json</code> de tu Google Drive.</li>
+          <li>Pega el token y pulsa <strong>Conectar con GitHub</strong>.</li>
+          <li>¡Listo! Si ya tenías tableros en GitHub, se cargan en este dispositivo. Si no, se crea el Gist con los de este dispositivo.</li>
         </ol>
-        <div class="p-3 rounded-xl bg-sky-500/10 border border-sky-500/20 text-sky-700 dark:text-sky-300 text-xs">
-          <strong>Para compartir con otras personas:</strong> usa el icono de <strong>Respaldo</strong> para descargar el archivo JSON y enviárselo. Nadie más tiene acceso a tu Drive.
+        <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-300 text-xs">
+          El Gist es <strong>secreto</strong>: no aparece en tu perfil, pero quien tenga su enlace puede verlo. Los enlaces van ligeramente ofuscados, no cifrados de verdad.
         </div>
         <div class="flex justify-end pt-1">
           <button type="button" data-close-modal="helpModal" class="px-4 py-2 rounded-xl text-xs font-semibold bg-sky-500 hover:bg-sky-600 text-white transition">Entendido</button>
@@ -510,11 +504,9 @@
     // CONSTANTES Y CONFIGURACIÓN INICIAL
     // =========================================================================
     const STORAGE_KEY = 'flaplach_app_data_v1';
-    const GDRIVE_STORAGE_KEY = 'flaplash_gdrive_config_v1';
-    const GDRIVE_FILE_NAME = 'flaplash-data.json';
-    const GDRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
-    // Si publicas FlapLash con tu propio Client ID, puedes pegarlo aquí:
-    const DEFAULT_GOOGLE_CLIENT_ID = '';
+    const SYNC_STORAGE_KEY = 'flaplash_github_sync_v1';
+    const GIST_FILE_NAME = 'flaplash-data.json';
+    const SYNC_POLL_MS = 5 * 60 * 1000; // comprobar cambios en GitHub cada 5 minutos
     const SLOTS_PER_BOARD = 40; // 10 columnas x 4 filas en escritorio
 
     const PALETTE_COLORS = [
@@ -589,9 +581,9 @@
     let draggedSlotIndex = null;
     let searchFilterText = '';
     let confirmCallback = null;
-    let gdriveConfig = loadGDriveConfig();
-    let gdriveTokenClient = null;
-    let gdriveSyncTimer = null;
+    let syncConfig = loadSyncConfig();
+    let syncPushTimer = null;
+    let syncInFlight = null;
     // Tableros bloqueados que ya han sido desbloqueados temporalmente en esta sesión
     const unlockedBoardIds = new Set();
 
@@ -662,236 +654,218 @@
       return clone;
     }
 
-    function loadGDriveConfig() {
+    // =========================================================================
+    // SINCRONIZACIÓN CON GITHUB (Gist secreto con flaplash-data.json)
+    // =========================================================================
+    function loadSyncConfig() {
       try {
-        const raw = localStorage.getItem(GDRIVE_STORAGE_KEY);
-        const parsed = raw ? JSON.parse(raw) : {};
+        const parsed = JSON.parse(localStorage.getItem(SYNC_STORAGE_KEY) || '{}');
         return {
-          clientId: parsed.clientId || DEFAULT_GOOGLE_CLIENT_ID || '',
-          connected: Boolean(parsed.connected),
-          accessToken: parsed.accessToken || null,
-          tokenExpiry: parsed.tokenExpiry || 0,
-          fileId: parsed.fileId || null,
+          token: parsed.token || '',
+          user: parsed.user || '',
+          gistId: parsed.gistId || null,
           lastSync: parsed.lastSync || null
         };
       } catch (err) {
-        console.error('Error al cargar configuración de Drive:', err);
-        return {
-          clientId: DEFAULT_GOOGLE_CLIENT_ID || '',
-          connected: false,
-          accessToken: null,
-          tokenExpiry: 0,
-          fileId: null,
-          lastSync: null
-        };
+        console.error('Error al cargar configuración de sincronización:', err);
+        return { token: '', user: '', gistId: null, lastSync: null };
       }
     }
 
-    function saveGDriveConfig() {
+    function saveSyncConfig() {
       try {
-        localStorage.setItem(GDRIVE_STORAGE_KEY, JSON.stringify(gdriveConfig));
+        localStorage.setItem(SYNC_STORAGE_KEY, JSON.stringify(syncConfig));
       } catch (err) {
-        console.error('Error al guardar configuración de Drive:', err);
+        console.error('Error al guardar configuración de sincronización:', err);
       }
     }
 
-    function updateDriveUI() {
-      const dot = document.getElementById('driveStatusDot');
-      const modalDot = document.getElementById('driveModalStatusDot');
-      const statusText = document.getElementById('driveModalStatusText');
-      const lastSyncEl = document.getElementById('driveModalLastSync');
-      const connectBtn = document.getElementById('driveConnectBtn');
-      const syncBtn = document.getElementById('driveSyncNowBtn');
-      const disconnectBtn = document.getElementById('driveDisconnectBtn');
-      const clientIdInput = document.getElementById('driveClientIdInput');
+    function isSyncConnected() {
+      return Boolean(syncConfig.token);
+    }
 
-      if (clientIdInput && !clientIdInput.value && gdriveConfig.clientId) {
-        clientIdInput.value = gdriveConfig.clientId;
-      }
+    function setSyncDot(state) {
+      const colors = { off: 'bg-slate-400', ok: 'bg-emerald-500', busy: 'bg-amber-400 animate-pulse', error: 'bg-rose-500' };
+      const c = colors[state] || colors.off;
+      document.getElementById('syncStatusDot').className = `absolute top-1.5 right-1.5 w-2 h-2 rounded-full ${c}`;
+      document.getElementById('syncModalStatusDot').className = `w-2.5 h-2.5 rounded-full ${c}`;
+    }
 
-      if (gdriveConfig.connected) {
-        dot.className = 'absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-500';
-        modalDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
-        statusText.textContent = 'Sincronizado con Google Drive';
-        lastSyncEl.textContent = gdriveConfig.lastSync
-          ? `Última sincronización: ${new Date(gdriveConfig.lastSync).toLocaleString('es-ES')}`
-          : 'Conectado y listo para sincronizar';
-        connectBtn.classList.add('hidden');
-        syncBtn.classList.remove('hidden');
-        disconnectBtn.classList.remove('hidden');
-      } else {
-        dot.className = 'absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-slate-400';
-        modalDot.className = 'w-2.5 h-2.5 rounded-full bg-slate-400';
+    let syncLastError = '';
+
+    function updateSyncUI() {
+      const statusText = document.getElementById('syncModalStatusText');
+      const lastSyncEl = document.getElementById('syncModalLastSync');
+      const connected = isSyncConnected();
+
+      document.getElementById('syncTokenWrapper').classList.toggle('hidden', connected);
+      document.getElementById('syncConnectBtn').classList.toggle('hidden', connected);
+      document.getElementById('syncNowBtn').classList.toggle('hidden', !connected);
+      document.getElementById('syncDisconnectBtn').classList.toggle('hidden', !connected);
+
+      if (!connected) {
+        setSyncDot('off');
         statusText.textContent = 'No conectado';
         lastSyncEl.textContent = 'Guardado solo en este navegador';
-        connectBtn.classList.remove('hidden');
-        syncBtn.classList.add('hidden');
-        disconnectBtn.classList.add('hidden');
+        return;
+      }
+      statusText.textContent = syncConfig.user ? `Conectado como ${syncConfig.user}` : 'Conectado con GitHub';
+      if (syncLastError) {
+        setSyncDot('error');
+        lastSyncEl.textContent = syncLastError;
+      } else {
+        if (!syncInFlight) setSyncDot('ok');
+        lastSyncEl.textContent = syncConfig.lastSync
+          ? `Última sincronización: ${new Date(syncConfig.lastSync).toLocaleString('es-ES')}`
+          : 'Listo para sincronizar';
       }
     }
 
-    function hasValidDriveToken() {
-      return Boolean(gdriveConfig.accessToken && Date.now() < gdriveConfig.tokenExpiry - 60000);
+    async function githubApi(path, options = {}) {
+      const headers = {
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+        Authorization: `Bearer ${syncConfig.token}`
+      };
+      if (options.body) headers['Content-Type'] = 'application/json';
+      const res = await fetch('https://api.github.com' + path, { ...options, headers, cache: 'no-store' });
+      if (!res.ok) {
+        const err = new Error(`GitHub respondió ${res.status}`);
+        err.status = res.status;
+        throw err;
+      }
+      return res.status === 204 ? null : res.json();
     }
 
-    function ensureDriveToken(callback) {
-      if (hasValidDriveToken()) {
-        callback(gdriveConfig.accessToken);
-        return;
+    // Busca el Gist de FlapLash: primero el recordado, si no, entre los Gists del usuario
+    async function findGist() {
+      if (syncConfig.gistId) {
+        try {
+          return await githubApi(`/gists/${syncConfig.gistId}`);
+        } catch (err) {
+          if (err.status !== 404) throw err;
+          syncConfig.gistId = null;
+          saveSyncConfig();
+        }
       }
-      const clientId = (document.getElementById('driveClientIdInput').value || gdriveConfig.clientId || '').trim();
-      if (!clientId) {
-        showToast('Introduce tu Google OAuth Client ID primero.', 'error');
-        return;
+      for (let page = 1; page <= 10; page++) {
+        const list = await githubApi(`/gists?per_page=100&page=${page}`);
+        const hit = list.find(g => g.files && g.files[GIST_FILE_NAME]);
+        if (hit) {
+          syncConfig.gistId = hit.id;
+          saveSyncConfig();
+          return githubApi(`/gists/${hit.id}`);
+        }
+        if (list.length < 100) break;
       }
-      if (!window.google || !google.accounts || !google.accounts.oauth2) {
-        showToast('La librería de Google aún está cargando. Inténtalo en un segundo.', 'error');
-        return;
-      }
-      gdriveConfig.clientId = clientId;
-      saveGDriveConfig();
+      return null;
+    }
 
-      gdriveTokenClient = google.accounts.oauth2.initTokenClient({
-        client_id: clientId,
-        scope: GDRIVE_SCOPE,
-        callback: (resp) => {
-          if (resp.error) {
-            showToast('No se pudo conectar con Google Drive.', 'error');
-            return;
+    async function readGistState(gist) {
+      const file = gist && gist.files && gist.files[GIST_FILE_NAME];
+      if (!file) return null;
+      let text = file.content;
+      if (file.truncated) {
+        const res = await fetch(file.raw_url, { cache: 'no-store' });
+        text = await res.text();
+      }
+      const state = deserializeStateFromJson(JSON.parse(text));
+      return state && Array.isArray(state.boards) && state.boards.length > 0 ? state : null;
+    }
+
+    async function pushToGist() {
+      const body = {
+        description: 'Datos de FlapLash (no borrar)',
+        files: { [GIST_FILE_NAME]: { content: JSON.stringify(serializeStateForJson(appState), null, 2) } }
+      };
+      let gist = null;
+      if (syncConfig.gistId) {
+        try {
+          gist = await githubApi(`/gists/${syncConfig.gistId}`, { method: 'PATCH', body: JSON.stringify(body) });
+        } catch (err) {
+          if (err.status !== 404) throw err;
+          syncConfig.gistId = null;
+        }
+      }
+      if (!gist) {
+        gist = await githubApi('/gists', { method: 'POST', body: JSON.stringify({ ...body, public: false }) });
+      }
+      syncConfig.gistId = gist.id;
+    }
+
+    // Trae los datos de GitHub y se queda con la versión más reciente (la de GitHub o la de este navegador)
+    function syncNow({ silent = false, preferCloud = false } = {}) {
+      if (!isSyncConnected()) return Promise.resolve();
+      if (syncInFlight) return syncInFlight;
+      setSyncDot('busy');
+      syncInFlight = (async () => {
+        try {
+          const gist = await findGist();
+          const cloud = gist ? await readGistState(gist) : null;
+          const cloudTime = (cloud && cloud.updatedAt) || 0;
+          const localTime = appState.updatedAt || 0;
+
+          if (cloud && (preferCloud || cloudTime > localTime)) {
+            appState = cloud;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            renderAll();
+            if (!silent) showToast('Tableros cargados desde GitHub', 'success');
+          } else if (!cloud || localTime > cloudTime) {
+            await pushToGist();
+            if (!silent) showToast('Tableros guardados en GitHub', 'success');
+          } else if (!silent) {
+            showToast('Todo está al día', 'success');
           }
-          gdriveConfig.accessToken = resp.access_token;
-          gdriveConfig.tokenExpiry = Date.now() + (resp.expires_in * 1000);
-          gdriveConfig.connected = true;
-          saveGDriveConfig();
-          updateDriveUI();
-          callback(resp.access_token);
+          syncLastError = '';
+          syncConfig.lastSync = new Date().toISOString();
+          saveSyncConfig();
+        } catch (err) {
+          console.error('Error de sincronización:', err);
+          syncLastError = err.status === 401
+            ? 'El token no es válido o ha caducado'
+            : err.status === 403 || err.status === 404
+              ? 'Al token le falta el permiso gist'
+              : 'No se pudo conectar con GitHub';
+          if (!silent || err.status === 401) showToast(syncLastError, 'error');
+        } finally {
+          syncInFlight = null;
+          updateSyncUI();
         }
-      });
-      gdriveTokenClient.requestAccessToken({ prompt: gdriveConfig.connected ? '' : 'consent' });
+      })();
+      return syncInFlight;
     }
 
-    async function findDriveFile(token) {
-      const q = encodeURIComponent(`name='${GDRIVE_FILE_NAME}' and trashed=false`);
-      const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)&spaces=drive`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      if (!res.ok) throw new Error('Error buscando archivo en Drive');
-      const data = await res.json();
-      return data.files && data.files.length > 0 ? data.files[0] : null;
+    function scheduleSync() {
+      if (!isSyncConnected()) return;
+      clearTimeout(syncPushTimer);
+      syncPushTimer = setTimeout(async () => {
+        if (syncInFlight) await syncInFlight;
+        syncNow({ silent: true });
+      }, 1500);
     }
 
-    async function uploadToDrive(token, existingFileId = null) {
-      const fileId = existingFileId || gdriveConfig.fileId;
-      const metadata = { name: GDRIVE_FILE_NAME, mimeType: 'application/json' };
-      const boundary = 'flaplash_boundary_' + Date.now();
-      const body = [
-        `--${boundary}`,
-        'Content-Type: application/json; charset=UTF-8',
-        '',
-        JSON.stringify(metadata),
-        `--${boundary}`,
-        'Content-Type: application/json',
-        '',
-        JSON.stringify(serializeStateForJson(appState), null, 2),
-        `--${boundary}--`
-      ].join('\r\n');
-
-      const url = fileId
-        ? `https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=multipart`
-        : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
-
-      const res = await fetch(url, {
-        method: fileId ? 'PATCH' : 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': `multipart/related; boundary=${boundary}`
-        },
-        body
-      });
-      if (!res.ok) throw new Error('Error subiendo archivo a Drive');
-      const result = await res.json();
-      gdriveConfig.fileId = result.id;
-      gdriveConfig.lastSync = new Date().toISOString();
-      saveGDriveConfig();
-      updateDriveUI();
-    }
-
-    async function syncWithDrive(pullIfFound = false) {
-      try {
-        ensureDriveToken(async (token) => {
-          const dot = document.getElementById('driveStatusDot');
-          dot.className = 'absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400 animate-pulse';
-          try {
-            const file = await findDriveFile(token);
-            if (file && pullIfFound) {
-              const dlRes = await fetch(`https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`, {
-                headers: { Authorization: `Bearer ${token}` }
-              });
-              if (dlRes.ok) {
-                const rawCloudData = await dlRes.json();
-                const cloudData = deserializeStateFromJson(rawCloudData);
-                if (cloudData && Array.isArray(cloudData.boards) && cloudData.boards.length > 0) {
-                  appState = cloudData;
-                  localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-                  gdriveConfig.fileId = file.id;
-                  gdriveConfig.lastSync = new Date().toISOString();
-                  saveGDriveConfig();
-                  renderAll();
-                  updateDriveUI();
-                  showToast('Tableros sincronizados desde Google Drive', 'success');
-                  return;
-                }
-              }
-            }
-            await uploadToDrive(token, file ? file.id : null);
-            showToast('Guardado en Google Drive', 'success');
-          } catch (err) {
-            console.error(err);
-            updateDriveUI();
-            showToast('Error al sincronizar con Google Drive', 'error');
-          }
-        });
-      } catch (err) {
-        console.error(err);
+    async function connectSync() {
+      const token = document.getElementById('syncTokenInput').value.trim();
+      if (!token) {
+        showToast('Pega primero tu token de GitHub.', 'error');
+        return;
       }
-    }
-
-    function scheduleDriveSync() {
-      if (!gdriveConfig.connected || !hasValidDriveToken()) return;
-      clearTimeout(gdriveSyncTimer);
-      gdriveSyncTimer = setTimeout(() => {
-        uploadToDrive(gdriveConfig.accessToken).catch(err => console.error('Auto-sync error:', err));
-      }, 1200);
-    }
-
-    async function autoPullFromDrive() {
-      if (!gdriveConfig.connected || !hasValidDriveToken()) return;
-      const dot = document.getElementById('driveStatusDot');
+      syncConfig = { token, user: '', gistId: null, lastSync: null };
       try {
-        if (dot) dot.className = 'absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400 animate-pulse';
-        const file = await findDriveFile(gdriveConfig.accessToken);
-        if (!file) {
-          updateDriveUI();
-          return;
-        }
-        const dlRes = await fetch(`https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`, {
-          headers: { Authorization: `Bearer ${gdriveConfig.accessToken}` }
-        });
-        const rawCloudData = await dlRes.json();
-        const cloudData = deserializeStateFromJson(rawCloudData);
-        if (cloudData && Array.isArray(cloudData.boards) && cloudData.boards.length > 0) {
-          appState = cloudData;
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-          gdriveConfig.fileId = file.id;
-          gdriveConfig.lastSync = new Date().toISOString();
-          saveGDriveConfig();
-          renderAll();
-        }
+        const user = await githubApi('/user');
+        syncConfig.user = user.login || '';
       } catch (err) {
-        console.error('Auto-pull Drive error:', err);
-      } finally {
-        updateDriveUI();
+        syncConfig = { token: '', user: '', gistId: null, lastSync: null };
+        showToast(err.status === 401 ? 'El token no es válido' : 'No se pudo conectar con GitHub', 'error');
+        updateSyncUI();
+        return;
       }
+      saveSyncConfig();
+      document.getElementById('syncTokenInput').value = '';
+      syncLastError = '';
+      updateSyncUI();
+      // Al conectar un dispositivo nuevo, mandan los tableros que ya haya en GitHub
+      await syncNow({ preferCloud: true });
     }
 
     function loadData() {
@@ -911,8 +885,9 @@
 
     function saveData() {
       try {
+        appState.updatedAt = Date.now();
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-        scheduleDriveSync();
+        scheduleSync();
       } catch (err) {
         console.error('Error al guardar datos de FlapLash:', err);
         showToast('No se pudieron guardar los cambios localmente.', 'error');
@@ -1411,16 +1386,19 @@
       buildColorPalette();
       buildBgOptions();
       renderAll();
-      updateDriveUI();
+      updateSyncUI();
       // Sincronización automática al abrir o recargar la página
-      autoPullFromDrive();
+      syncNow({ silent: true });
 
-      // Sincronización automática al volver a esta pestaña
+      // Sincronización automática al volver a esta pestaña y cada 5 minutos
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
-          autoPullFromDrive();
+          syncNow({ silent: true });
         }
       });
+      setInterval(() => {
+        if (document.visibilityState === 'visible') syncNow({ silent: true });
+      }, SYNC_POLL_MS);
 
       // Cerrar modales con botón X o Cancelar
       document.querySelectorAll('[data-close-modal]').forEach(btn => {
@@ -1428,7 +1406,7 @@
       });
 
       // Cerrar modal al hacer clic en el fondo oscuro
-      ['tileModal', 'boardModal', 'bgModal', 'backupModal', 'confirmModal', 'driveModal', 'helpModal', 'lockModal'].forEach(id => {
+      ['tileModal', 'boardModal', 'bgModal', 'backupModal', 'confirmModal', 'syncModal', 'helpModal', 'lockModal'].forEach(id => {
         const el = document.getElementById(id);
         el.addEventListener('click', e => {
           if (e.target === el) closeModal(id);
@@ -1514,35 +1492,27 @@
         showToast(`Candado eliminado de "${board.name}"`, 'info');
       });
 
-      // Modales de Google Drive y Ayuda (?)
-      document.getElementById('openDriveModalBtn').addEventListener('click', () => {
-        updateDriveUI();
-        openModal('driveModal');
+      // Modales de sincronización con GitHub y Ayuda (?)
+      document.getElementById('openSyncModalBtn').addEventListener('click', () => {
+        updateSyncUI();
+        openModal('syncModal');
       });
       document.getElementById('openHelpModalBtn').addEventListener('click', () => openModal('helpModal'));
-      document.getElementById('driveToHelpBtn').addEventListener('click', () => {
-        closeModal('driveModal');
+      document.getElementById('syncToHelpBtn').addEventListener('click', () => {
+        closeModal('syncModal');
         openModal('helpModal');
       });
-      document.getElementById('driveConnectBtn').addEventListener('click', () => syncWithDrive(true));
-      document.getElementById('driveSyncNowBtn').addEventListener('click', () => syncWithDrive(true));
-      document.getElementById('driveDisconnectBtn').addEventListener('click', () => {
-        gdriveConfig.connected = false;
-        gdriveConfig.accessToken = null;
-        gdriveConfig.tokenExpiry = 0;
-        gdriveConfig.fileId = null;
-        gdriveConfig.lastSync = null;
-        saveGDriveConfig();
-        updateDriveUI();
-        showToast('Desconectado de Google Drive', 'info');
+      document.getElementById('syncConnectBtn').addEventListener('click', connectSync);
+      document.getElementById('syncTokenInput').addEventListener('keydown', e => {
+        if (e.key === 'Enter') connectSync();
       });
-
-      // Cerrar modal al hacer clic en el fondo oscuro
-      ['tileModal', 'boardModal', 'bgModal', 'backupModal', 'confirmModal'].forEach(id => {
-        const el = document.getElementById(id);
-        el.addEventListener('click', e => {
-          if (e.target === el) closeModal(id);
-        });
+      document.getElementById('syncNowBtn').addEventListener('click', () => syncNow());
+      document.getElementById('syncDisconnectBtn').addEventListener('click', () => {
+        syncConfig = { token: '', user: '', gistId: null, lastSync: null };
+        syncLastError = '';
+        saveSyncConfig();
+        updateSyncUI();
+        showToast('Desconectado de GitHub. Tus tableros siguen en este navegador.', 'info');
       });
 
       // Confirmación personalizada

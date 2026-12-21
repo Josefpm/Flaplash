@@ -6,6 +6,11 @@ Organizador visual de marcadores: tus accesos directos en tableros, con buscador
 
 Toda la app está en `index.html`. Los tableros se guardan en el navegador de cada persona, no en este repositorio.
 
-## Sincronizar con Google Drive (opcional)
+## Sincronizar entre dispositivos (opcional)
 
-Necesita un ID de cliente de OAuth de Google que tenga `https://josefpm.github.io` como origen autorizado de JavaScript. Se introduce en la app: nube → Configuración avanzada.
+Los tableros se pueden guardar en un Gist secreto de GitHub (`flaplash-data.json`):
+
+1. Crea un token en GitHub con solo el permiso `gist`: https://github.com/settings/tokens/new?scopes=gist&description=FlapLash
+2. En la app, pulsa la nube, pega el token y pulsa «Conectar con GitHub». Hazlo en cada navegador o móvil.
+
+La app lee el Gist al abrirse, al volver a ella y cada 5 minutos, y lo actualiza cada vez que cambias algo. El token solo se guarda en el navegador de cada dispositivo.
