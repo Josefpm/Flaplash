@@ -4,6 +4,13 @@ Organizador visual de marcadores: tus accesos directos en tableros, con buscador
 
 **Abrir la app:** https://josefpm.github.io/Flaplash/
 
+## Uso rápido
+
+- **Renombrar una pestaña:** doble clic sobre ella.
+- **Crear una subpestaña:** mantén Ctrl (Cmd en Mac), haz clic en varios bloques y suelta la tecla. Ponle nombre y color; con doble clic sobre ella se cambian o se deshace.
+- **En el móvil:** mantén pulsado un bloque para editarlo, borrarlo o marcarlo para una subpestaña.
+- **Mover un bloque a otra subpestaña:** arrástralo encima de ella (con ratón).
+
 Toda la app está en `index.html`. Los tableros se guardan en el navegador de cada persona, no en este repositorio.
 
 ## Sincronizar entre dispositivos (opcional)
