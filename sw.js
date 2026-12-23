@@ -1,7 +1,7 @@
 // Service worker de FlapLash: permite abrir la app sin conexión.
 // La propia app se pide primero a la red (así siempre ves la última versión) y, sin red, sale de la caché.
 // Fuentes y logos se guardan la primera vez que se ven. Las llamadas a GitHub nunca se guardan.
-const CACHE = 'flaplash-v0.2.7';
+const CACHE = 'flaplash-v0.2.8';
 const APP_FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', event => {
