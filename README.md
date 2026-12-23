@@ -11,8 +11,9 @@ Cada persona que la usa tiene sus propios tableros, guardados en su navegador. N
 - **Añadir un enlace:** pulsa un hueco vacío.
 - **Renombrar una pestaña:** doble clic sobre ella.
 - **Crear una subpestaña:** mantén Ctrl (Cmd en Mac), haz clic en varios bloques y suelta la tecla. Ponle nombre y color; con doble clic sobre ella se cambian o se deshace.
-- **En el móvil:** mantén pulsado un bloque para editarlo, borrarlo o marcarlo para una subpestaña.
-- **Mover un bloque a otra subpestaña:** arrástralo encima de ella (con ratón).
+- **En el móvil:** mantén pulsado un bloque para editarlo, borrarlo o marcarlo para una subpestaña. Mantén pulsado y arrastra para moverlo.
+- **Mover un bloque a otra subpestaña:** arrástralo encima de ella.
+- **Candado:** protege un tablero con contraseña. Sus enlaces se guardan cifrados (AES-256), también en GitHub y en los respaldos. Si olvidas la contraseña, no se pueden recuperar.
 - **Instalarla:** en el móvil, menú del navegador → «Añadir a pantalla de inicio». Funciona también sin conexión.
 
 ## Tener tu propia copia
@@ -31,7 +32,7 @@ Los tableros se pueden guardar en un Gist secreto de **tu** cuenta de GitHub (`f
 
 La app lee el Gist al abrirse, al volver a ella y cada 5 minutos, y lo actualiza cuando cambias algo. Si dos dispositivos cambian cosas a la vez, combina los cambios; si chocan en el mismo tablero, guarda las dos versiones. El token solo se guarda en el navegador de cada dispositivo.
 
-Aviso: el Gist secreto no aparece en tu perfil, pero quien tenga su enlace puede verlo. Los enlaces y las contraseñas de los tableros solo van ligeramente ofuscados.
+Aviso: el Gist secreto no aparece en tu perfil, pero quien tenga su enlace puede verlo. Los tableros con candado van cifrados; el resto, solo ligeramente ofuscados.
 
 ## Modificarla
 
@@ -45,4 +46,4 @@ Si cambias archivos de la app, sube también el número de `CACHE` en `sw.js` pa
 
 ## Licencia
 
-[CC BY-NC 4.0](LICENSE): puedes usarla, copiarla y modificarla **sin fines comerciales**, citando el origen (FlapLash, de [Josefpm](https://github.com/Josefpm/Flaplash)).
+[MIT con Commons Clause](LICENSE): puedes usarla (también en una empresa), copiarla, modificarla y compartirla gratis, manteniendo el aviso de origen (FlapLash, de [Josefpm](https://github.com/Josefpm/Flaplash)). Lo que no está permitido es **venderla** sin permiso del autor.

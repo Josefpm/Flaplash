@@ -88,7 +88,7 @@
             <h1 class="text-lg sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-sky-500 to-indigo-500 bg-clip-text text-transparent">
               FlapLash
             </h1>
-            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400">v0.2.6</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400">v0.2.7</span>
           </div>
           <p class="hidden sm:block text-[11px] text-slate-500 dark:text-slate-400 -mt-1">Tu panel visual de enlaces</p>
         </div>
@@ -216,7 +216,7 @@
     <span><strong>FlapLash</strong> • Doble clic en una pestaña para renombrarla • <span id="footerSelectHint">Ctrl+clic en varios bloques para crear una subpestaña</span> • Arrastra los bloques para reorganizar</span>
     <div class="mt-1 opacity-80">
       <a href="https://github.com/Josefpm/Flaplash" target="_blank" rel="noopener noreferrer" class="underline hover:text-sky-500">FlapLash</a> de Josefpm ·
-      <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.es" target="_blank" rel="noopener noreferrer" class="underline hover:text-sky-500">CC BY-NC 4.0</a>
+      <a href="https://github.com/Josefpm/Flaplash/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" class="underline hover:text-sky-500">MIT + Commons Clause</a>
     </div>
   </footer>
 
@@ -637,8 +637,14 @@
     let lastTap = { key: null, time: 0 };
     let longPressTimer = null;
     let longPressFired = false;
-    let longPressStart = null;
-    let lastPointerType = 'mouse';
+    let touchDrag = null;      // arrastre táctil en curso
+    let lastTouchAt = 0;
+    // Tableros con candado: claves solo en memoria mientras están abiertos
+    const vaultKeys = new Map();       // id del tablero -> { key, salt }
+    const vaultPlainKeys = new Map();  // id del tablero -> contenido cifrado por última vez
+    const vaultSeq = new Map();        // id del tablero -> número del último cifrado lanzado
+    const vaultPending = new Map();    // id del tablero -> promesa del cifrado en curso
+    const VAULT_ITERATIONS = 250000;
     const IS_MAC = /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent);
     const MOD_KEY_LABEL = IS_MAC ? 'Cmd' : 'Ctrl';
     const SUBTAB_COLORS = ['#0284c7', '#059669', '#ea580c', '#c026d3', '#ca8a04', '#e11d48', '#7c3aed', '#0891b2'];
@@ -711,12 +717,27 @@
     // CONTENIDO, LIMPIEZA DE DATOS Y COMBINACIÓN DE CAMBIOS
     // =========================================================================
     // Lo que cuenta como "contenido": todo menos la pestaña o subpestaña abierta y la fecha
+    // Lo que se guarda en el navegador, en GitHub y en los respaldos:
+    // los tableros con candado solo llevan su contenido cifrado
+    function storageState(state) {
+      return {
+        ...state,
+        boards: (state.boards || []).map(b =>
+          b.locked && b.vault ? { ...b, slots: [], subtabs: [], activeSubtabId: null } : b
+        )
+      };
+    }
+
+    // Comparación de contenido en forma canónica (mismo orden de campos), para que dos
+    // versiones iguales nunca parezcan distintas
     function contentKey(state) {
       if (!state) return '';
+      const clean = sanitizeState(storageState(state));
+      if (!clean) return '';
       return JSON.stringify({
-        theme: state.theme,
-        bgStyle: state.bgStyle,
-        boards: (state.boards || []).map(boardKeyObject)
+        theme: clean.theme,
+        bgStyle: clean.bgStyle,
+        boards: clean.boards.map(boardKeyObject)
       });
     }
 
@@ -726,7 +747,9 @@
     }
 
     function boardKey(board) {
-      return board ? JSON.stringify(boardKeyObject(board)) : null;
+      if (!board) return null;
+      const clean = sanitizeState({ boards: [board] });
+      return clean ? JSON.stringify(boardKeyObject(storageState(clean).boards[0])) : null;
     }
 
     function safeColor(value, fallback = '#2563eb') {
@@ -748,6 +771,24 @@
       };
     }
 
+    function sanitizeSubtabs(list, i = 0) {
+      return (Array.isArray(list) ? list : [])
+        .filter(st => st && typeof st === 'object')
+        .map((st, j) => ({
+          id: safeText(st.id, 60) || `sub_${i}_${j}`,
+          name: safeText(st.name, 24) || 'Grupo',
+          color: safeColor(st.color, '#0284c7'),
+          slots: sanitizeSlots(st.slots)
+        }));
+    }
+
+    function sanitizeVault(vault) {
+      const b64 = v => typeof v === 'string' && /^[A-Za-z0-9+/=]+$/.test(v);
+      if (!vault || typeof vault !== 'object') return null;
+      if (!b64(vault.salt) || !b64(vault.iv) || !b64(vault.data) || vault.data.length > 5000000) return null;
+      return { v: 1, salt: vault.salt, iv: vault.iv, data: vault.data };
+    }
+
     function sanitizeSlots(slots) {
       return (Array.isArray(slots) ? slots : []).slice(0, 400).map(sanitizeTile);
     }
@@ -756,14 +797,7 @@
     function sanitizeState(state) {
       if (!state || typeof state !== 'object' || !Array.isArray(state.boards)) return null;
       const boards = state.boards.filter(b => b && typeof b === 'object').map((b, i) => {
-        const subtabs = (Array.isArray(b.subtabs) ? b.subtabs : [])
-          .filter(st => st && typeof st === 'object')
-          .map((st, j) => ({
-            id: safeText(st.id, 60) || `sub_${i}_${j}`,
-            name: safeText(st.name, 24) || 'Grupo',
-            color: safeColor(st.color, '#0284c7'),
-            slots: sanitizeSlots(st.slots)
-          }));
+        const subtabs = sanitizeSubtabs(b.subtabs, i);
         const clean = {
           id: safeText(b.id, 60) || `board_${i}`,
           name: safeText(b.name, 24) || 'Tablero',
@@ -772,7 +806,15 @@
           subtabs,
           activeSubtabId: subtabs.some(st => st.id === b.activeSubtabId) ? b.activeSubtabId : null
         };
-        if (b.locked && typeof b.lockPassword === 'string' && b.lockPassword) {
+        const vault = sanitizeVault(b.vault);
+        if (b.locked && vault) {
+          clean.locked = true;
+          clean.vault = vault;
+          clean.slots = [];
+          clean.subtabs = [];
+          clean.activeSubtabId = null;
+        } else if (b.locked && typeof b.lockPassword === 'string' && b.lockPassword) {
+          // Candado de versiones anteriores (contraseña sin cifrar): se convierte al abrir la app
           clean.locked = true;
           clean.lockPassword = b.lockPassword;
         }
@@ -837,6 +879,179 @@
         updatedAt: Date.now()
       };
       return { merged: sanitizeState(merged), conflicts };
+    }
+
+    // =========================================================================
+    // CANDADO CIFRADO (AES-GCM de 256 bits con clave derivada de la contraseña, PBKDF2)
+    // =========================================================================
+    function bytesToB64(buffer) {
+      const bytes = new Uint8Array(buffer);
+      let s = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      return btoa(s);
+    }
+
+    function b64ToBytes(str) {
+      const s = atob(str);
+      const bytes = new Uint8Array(s.length);
+      for (let i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i);
+      return bytes;
+    }
+
+    function cryptoAvailable() {
+      return Boolean(window.crypto && crypto.subtle);
+    }
+
+    async function deriveVaultKey(password, salt) {
+      const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+      return crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt, iterations: VAULT_ITERATIONS, hash: 'SHA-256' },
+        base,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['encrypt', 'decrypt']
+      );
+    }
+
+    function vaultPlain(board) {
+      return JSON.stringify({ slots: board.slots || [], subtabs: board.subtabs || [] });
+    }
+
+    async function encryptVault(plain, key, salt) {
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(plain));
+      return { v: 1, salt: bytesToB64(salt), iv: bytesToB64(iv), data: bytesToB64(data) };
+    }
+
+    async function decryptVault(vault, key) {
+      const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBytes(vault.iv) }, key, b64ToBytes(vault.data));
+      const content = JSON.parse(new TextDecoder().decode(plain));
+      return { slots: sanitizeSlots(content.slots), subtabs: sanitizeSubtabs(content.subtabs) };
+    }
+
+    function fillFromVault(board, content) {
+      board.slots = content.slots;
+      board.subtabs = content.subtabs;
+      board.activeSubtabId = null;
+      vaultPlainKeys.set(board.id, vaultPlain(board));
+    }
+
+    // Abre el candado con la contraseña. Devuelve false si no es correcta.
+    async function unlockBoard(board, password) {
+      if (!board.vault) {
+        // Candado antiguo aún sin convertir
+        if (password !== board.lockPassword) return false;
+        unlockedBoardIds.add(board.id);
+        return true;
+      }
+      if (!cryptoAvailable()) {
+        showToast('Este navegador no permite descifrar el tablero.', 'error');
+        return false;
+      }
+      try {
+        const salt = b64ToBytes(board.vault.salt);
+        const key = await deriveVaultKey(password, salt);
+        fillFromVault(board, await decryptVault(board.vault, key));
+        vaultKeys.set(board.id, { key, salt });
+        unlockedBoardIds.add(board.id);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    // Cifra el contenido con una contraseña nueva y lo quita de la vista
+    async function lockBoard(board, password) {
+      if (!cryptoAvailable()) {
+        showToast('Este navegador no permite cifrar. Abre FlapLash desde https.', 'error');
+        return false;
+      }
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const key = await deriveVaultKey(password, salt);
+      board.vault = await encryptVault(vaultPlain(board), key, salt);
+      board.locked = true;
+      delete board.lockPassword;
+      closeVaultInMemory(board);
+      return true;
+    }
+
+    function closeVaultInMemory(board) {
+      board.slots = [];
+      board.subtabs = [];
+      board.activeSubtabId = null;
+      vaultKeys.delete(board.id);
+      vaultPlainKeys.delete(board.id);
+      unlockedBoardIds.delete(board.id);
+    }
+
+    // Vuelve a cerrar un tablero abierto, esperando a que su último cambio quede cifrado
+    async function relockBoard(board) {
+      if (vaultPending.get(board.id)) await vaultPending.get(board.id);
+      if (board.vault) closeVaultInMemory(board);
+      else unlockedBoardIds.delete(board.id);
+    }
+
+    // Tras un cambio en un tablero con candado abierto, se vuelve a cifrar su contenido
+    function refreshVaults() {
+      appState.boards.forEach(board => {
+        if (!board.locked || !board.vault || !unlockedBoardIds.has(board.id)) return;
+        const k = vaultKeys.get(board.id);
+        if (!k) return;
+        const plain = vaultPlain(board);
+        if (plain === vaultPlainKeys.get(board.id)) return;
+        vaultPlainKeys.set(board.id, plain);
+        const seq = (vaultSeq.get(board.id) || 0) + 1;
+        vaultSeq.set(board.id, seq);
+        const job = encryptVault(plain, k.key, k.salt).then(vault => {
+          if (vaultSeq.get(board.id) !== seq) return;
+          board.vault = vault;
+          saveData();
+        }).catch(err => console.error('Error al cifrar el tablero:', err))
+          .finally(() => { if (vaultSeq.get(board.id) === seq) vaultPending.delete(board.id); });
+        vaultPending.set(board.id, job);
+      });
+    }
+
+    // Convierte los candados de versiones anteriores (contraseña sin cifrar) en candados cifrados
+    async function migrateLegacyLocks() {
+      if (!cryptoAvailable()) return;
+      let changed = false;
+      for (const board of appState.boards) {
+        if (board.locked && !board.vault && board.lockPassword) {
+          const wasOpen = unlockedBoardIds.has(board.id);
+          await lockBoard(board, board.lockPassword);
+          if (wasOpen) unlockedBoardIds.delete(board.id);
+          changed = true;
+        }
+      }
+      if (changed) {
+        saveData();
+        renderAll();
+      }
+    }
+
+    // Al recibir datos de otro dispositivo, los tableros que estaban abiertos aquí se vuelven a descifrar
+    function reopenVaultsAfterUpdate(previouslyOpen) {
+      previouslyOpen.forEach(id => {
+        const board = appState.boards.find(b => b.id === id);
+        const k = vaultKeys.get(id);
+        if (!board || !board.locked || !board.vault || !k) {
+          vaultKeys.delete(id);
+          vaultPlainKeys.delete(id);
+          return;
+        }
+        decryptVault(board.vault, k.key)
+          .then(content => {
+            fillFromVault(board, content);
+            unlockedBoardIds.add(id);
+            renderAll();
+          })
+          .catch(() => {
+            vaultKeys.delete(id);
+            vaultPlainKeys.delete(id);
+            renderAll();
+          });
+      });
     }
 
     // =========================================================================
@@ -960,7 +1175,7 @@
     async function pushToGist() {
       const body = {
         description: 'Datos de FlapLash (no borrar)',
-        files: { [GIST_FILE_NAME]: { content: JSON.stringify(serializeStateForJson(appState), null, 2) } }
+        files: { [GIST_FILE_NAME]: { content: JSON.stringify(serializeStateForJson(storageState(appState)), null, 2) } }
       };
       let gist = null;
       if (syncConfig.gistId) {
@@ -988,7 +1203,7 @@
 
     function saveSyncBase(state) {
       try {
-        if (state) localStorage.setItem(SYNC_BASE_KEY, JSON.stringify(state));
+        if (state) localStorage.setItem(SYNC_BASE_KEY, JSON.stringify(storageState(state)));
         else localStorage.removeItem(SYNC_BASE_KEY);
       } catch (err) {
         console.error('No se pudo guardar la base de sincronización:', err);
@@ -996,10 +1211,14 @@
     }
 
     function applyIncomingState(next) {
+      const previouslyOpen = [...unlockedBoardIds].filter(id => vaultKeys.has(id));
+      previouslyOpen.forEach(id => unlockedBoardIds.delete(id));
       appState = keepLocalNavigation(next, appState);
       lastContentKey = contentKey(appState);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(storageState(appState)));
       renderAll();
+      reopenVaultsAfterUpdate(previouslyOpen);
+      migrateLegacyLocks();
     }
 
     // Trae los datos de GitHub y los combina con los de este navegador sin perder cambios
@@ -1009,6 +1228,7 @@
       setSyncDot('busy');
       syncInFlight = (async () => {
         try {
+          if (vaultPending.size) await Promise.all([...vaultPending.values()]);
           const gist = await findGist();
           const cloud = gist ? await readGistState(gist) : null;
           const base = loadSyncBase();
@@ -1040,7 +1260,7 @@
               saveSyncBase(appState);
               message = 'Tableros guardados en GitHub';
             } else {
-              const { merged, conflicts } = mergeStates(appState, cloud, base || cloud);
+              const { merged, conflicts } = mergeStates(storageState(appState), cloud, base || cloud);
               applyIncomingState(merged);
               await pushToGist();
               saveSyncBase(appState);
@@ -1121,13 +1341,14 @@
 
     function saveData() {
       try {
+        refreshVaults();
         const key = contentKey(appState);
         const changed = key !== lastContentKey;
         if (changed) {
           appState.updatedAt = Date.now();
           lastContentKey = key;
         }
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(storageState(appState)));
         if (changed) scheduleSync();
       } catch (err) {
         console.error('Error al guardar datos de FlapLash:', err);
@@ -1365,6 +1586,7 @@
         }
         pill.innerHTML = `<span class="w-2 h-2 rounded-full" style="background:${active ? '#fff' : safeColor(item.color)}"></span><span>${escapeHtml(item.name)}</span><span class="opacity-70 font-medium">${count}</span>`;
         if (item.id) pill.title = 'Doble clic para cambiar nombre y color';
+        pill.dataset.subtabTarget = item.id || 'general';
 
         pill.addEventListener('click', () => {
           if (isDoubleTap('sub:' + (item.id || 'general')) && item.id) {
@@ -1390,18 +1612,9 @@
           e.preventDefault();
           pill.classList.remove('drag-over');
           if (draggedSlotIndex === null) return;
-          const source = getActiveContainer(board);
-          const index = draggedSlotIndex;
+          const from = draggedSlotIndex;
           draggedSlotIndex = null;
-          if (source === item.container) return;
-          const tile = source.slots[index];
-          if (!tile) return;
-          source.slots[index] = null;
-          placeTile(item.container, tile);
-          clearSelection(false);
-          saveData();
-          renderGrid();
-          showToast(`"${tile.name}" movido a ${item.name}`, 'success');
+          moveTileToSubtab(from, item.id || 'general');
         });
         bar.appendChild(pill);
       });
@@ -1500,30 +1713,136 @@
       }, 50);
     }
 
-    // ---- Pulsación larga en pantallas táctiles ----
-    function bindLongPress(el, onLongPress) {
-      const cancel = () => clearTimeout(longPressTimer);
-      el.addEventListener('pointerdown', e => {
-        lastPointerType = e.pointerType;
-        if (e.pointerType === 'mouse') return;
+    // ---- Mover bloques (ratón y táctil) ----
+    function swapTiles(from, to) {
+      if (from === to) return;
+      const view = getActiveContainer();
+      const temp = view.slots[to];
+      view.slots[to] = view.slots[from];
+      view.slots[from] = temp;
+      clearSelection(false);
+      saveData();
+      renderGrid();
+    }
+
+    function moveTileToSubtab(from, subId) {
+      const board = getActiveBoard();
+      const source = getActiveContainer(board);
+      const target = subId === 'general' ? board : (board.subtabs || []).find(st => st.id === subId);
+      if (!target || target === source) return;
+      const tile = source.slots[from];
+      if (!tile) return;
+      source.slots[from] = null;
+      placeTile(target, tile);
+      clearSelection(false);
+      saveData();
+      renderGrid();
+      showToast(`"${tile.name}" movido a ${target === board ? 'General' : target.name}`, 'success');
+    }
+
+    // ---- Táctil: mantener pulsado = menú; mantener y arrastrar = mover ----
+    function bindTouchTile(card, index) {
+      card.addEventListener('touchstart', e => {
+        cancelTouchDrag();
+        if (e.touches.length !== 1) return;
+        const t = e.touches[0];
         longPressFired = false;
-        longPressStart = { x: e.clientX, y: e.clientY };
-        cancel();
+        touchDrag = { index, card, x0: t.clientX, y0: t.clientY, x: t.clientX, y: t.clientY, armed: false, dragging: false, ghost: null, target: null };
         longPressTimer = setTimeout(() => {
+          if (!touchDrag || touchDrag.card !== card) return;
+          touchDrag.armed = true;
           longPressFired = true;
           if (navigator.vibrate) navigator.vibrate(15);
-          onLongPress();
-        }, 500);
-      });
-      el.addEventListener('pointermove', e => {
-        if (longPressStart && Math.hypot(e.clientX - longPressStart.x, e.clientY - longPressStart.y) > 10) cancel();
-      });
-      el.addEventListener('pointerup', cancel);
-      el.addEventListener('pointercancel', cancel);
-      el.addEventListener('contextmenu', e => {
-        if (lastPointerType !== 'mouse') e.preventDefault();
+          card.style.transform = 'scale(1.06)';
+        }, 450);
+      }, { passive: true });
+      card.addEventListener('contextmenu', e => {
+        if (Date.now() - lastTouchAt < 1500) e.preventDefault();
       });
     }
+
+    function setTouchTarget(el) {
+      if (touchDrag.target === el) return;
+      if (touchDrag.target) touchDrag.target.classList.remove('drag-over');
+      touchDrag.target = el;
+      if (el) el.classList.add('drag-over');
+    }
+
+    function startTouchGhost() {
+      const card = touchDrag.card;
+      const r = card.getBoundingClientRect();
+      const ghost = card.cloneNode(true);
+      Object.assign(ghost.style, {
+        position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px',
+        zIndex: '60', pointerEvents: 'none', opacity: '0.92', transform: 'scale(1.08)', transition: 'none',
+        boxShadow: '0 18px 40px rgba(0,0,0,0.4)'
+      });
+      document.body.appendChild(ghost);
+      touchDrag.offX = touchDrag.x0 - r.left;
+      touchDrag.offY = touchDrag.y0 - r.top;
+      touchDrag.ghost = ghost;
+      touchDrag.dragging = true;
+      card.style.transform = '';
+      card.classList.add('dragging');
+    }
+
+    function moveTouchGhost() {
+      const { ghost, x, y } = touchDrag;
+      ghost.style.left = (x - touchDrag.offX) + 'px';
+      ghost.style.top = (y - touchDrag.offY) + 'px';
+      const under = document.elementFromPoint(x, y);
+      const target = under && (under.closest('[data-subtab-target]') || under.closest('[data-slot-index]'));
+      setTouchTarget(target && target.dataset.slotIndex !== String(touchDrag.index) ? target : null);
+      // Desplazar la página al acercarse a los bordes
+      if (y < 70) window.scrollBy(0, -12);
+      else if (y > window.innerHeight - 70) window.scrollBy(0, 12);
+    }
+
+    function cancelTouchDrag() {
+      clearTimeout(longPressTimer);
+      if (!touchDrag) return;
+      const d = touchDrag;
+      touchDrag = null;
+      d.card.style.transform = '';
+      d.card.classList.remove('dragging');
+      if (d.ghost) d.ghost.remove();
+      if (d.target) d.target.classList.remove('drag-over');
+    }
+
+    function finishTouchDrag() {
+      clearTimeout(longPressTimer);
+      if (!touchDrag) return;
+      const d = touchDrag;
+      const target = d.target;
+      cancelTouchDrag();
+      // El clic que llega justo después de soltar no debe abrir el enlace
+      setTimeout(() => { longPressFired = false; }, 400);
+      if (d.dragging) {
+        if (!target) return;
+        if (target.dataset.subtabTarget) moveTileToSubtab(d.index, target.dataset.subtabTarget);
+        else swapTiles(d.index, Number(target.dataset.slotIndex));
+      } else if (d.armed) {
+        openTileActions(d.index);
+      }
+    }
+
+    document.addEventListener('touchstart', () => { lastTouchAt = Date.now(); }, { passive: true, capture: true });
+    document.addEventListener('touchmove', e => {
+      if (!touchDrag) return;
+      const t = e.touches[0];
+      touchDrag.x = t.clientX;
+      touchDrag.y = t.clientY;
+      const dist = Math.hypot(t.clientX - touchDrag.x0, t.clientY - touchDrag.y0);
+      if (!touchDrag.armed) {
+        if (dist > 10) cancelTouchDrag(); // es un desplazamiento normal de la página
+        return;
+      }
+      e.preventDefault(); // tras mantener pulsado, el dedo mueve el bloque, no la página
+      if (!touchDrag.dragging && dist > 8) startTouchGhost();
+      if (touchDrag.dragging) moveTouchGhost();
+    }, { passive: false });
+    document.addEventListener('touchend', finishTouchDrag);
+    document.addEventListener('touchcancel', cancelTouchDrag);
 
     function openTileActions(index) {
       const tile = getActiveContainer().slots[index];
@@ -1633,14 +1952,19 @@
         `;
         grid.appendChild(lockCard);
         const inlineForm = document.getElementById('inlineUnlockForm');
-        inlineForm.addEventListener('submit', e => {
+        inlineForm.addEventListener('submit', async e => {
           e.preventDefault();
           const pwd = document.getElementById('inlineUnlockPassword').value;
-          if (pwd === board.lockPassword) {
-            unlockedBoardIds.add(board.id);
+          const btn = inlineForm.querySelector('button');
+          btn.disabled = true;
+          btn.textContent = '…';
+          const ok = await unlockBoard(board, pwd);
+          if (ok) {
             renderGrid();
             showToast('Tablero desbloqueado', 'success');
           } else {
+            btn.disabled = false;
+            btn.textContent = 'Abrir';
             showToast('Contraseña incorrecta', 'error');
             document.getElementById('inlineUnlockPassword').value = '';
           }
@@ -1670,14 +1994,9 @@
           e.preventDefault();
           slotEl.classList.remove('drag-over');
           if (draggedSlotIndex === null || draggedSlotIndex === index) return;
-
-          const temp = view.slots[index];
-          view.slots[index] = view.slots[draggedSlotIndex];
-          view.slots[draggedSlotIndex] = temp;
+          const from = draggedSlotIndex;
           draggedSlotIndex = null;
-          clearSelection(false);
-          saveData();
-          renderGrid();
+          swapTiles(from, index);
         });
 
         // Filtrado por texto de búsqueda local
@@ -1768,7 +2087,7 @@
             }
             window.open(normalizeUrl(tile.url), '_blank', 'noopener,noreferrer');
           });
-          bindLongPress(card, () => openTileActions(index));
+          bindTouchTile(card, index);
 
           // Eventos de arrastre
           card.addEventListener('dragstart', e => {
@@ -1940,8 +2259,8 @@
       buildBgOptions();
       renderAll();
       updateSyncUI();
-      // Sincronización automática al abrir o recargar la página
-      syncNow({ silent: true });
+      // Candados de versiones anteriores -> cifrados; después, sincronizar
+      migrateLegacyLocks().finally(() => syncNow({ silent: true }));
 
       // Sincronización automática al volver a esta pestaña y cada 5 minutos
       document.addEventListener('visibilitychange', () => {
@@ -1967,7 +2286,7 @@
       });
 
       // Gestión del candado por tablero
-      document.getElementById('toggleBoardLockBtn').addEventListener('click', () => {
+      document.getElementById('toggleBoardLockBtn').addEventListener('click', async () => {
         const board = getActiveBoard();
         const modeInput = document.getElementById('lockModalMode');
         const titleEl = document.getElementById('lockModalTitle');
@@ -1978,9 +2297,10 @@
         pwdInput.value = '';
 
         if (board.locked && unlockedBoardIds.has(board.id)) {
-          // Ya está protegido pero abierto en esta sesión: ofrecer volver a cerrarlo
-          unlockedBoardIds.delete(board.id);
-          renderGrid();
+          // Ya está protegido pero abierto en esta sesión: volver a cerrarlo
+          await relockBoard(board);
+          clearSelection(false);
+          renderAll();
           showToast(`Candado cerrado en "${board.name}"`, 'info');
           return;
         }
@@ -1988,13 +2308,13 @@
         if (board.locked) {
           modeInput.value = 'unlock';
           titleEl.textContent = `Desbloquear "${board.name}"`;
-          descEl.textContent = 'Introduce la contraseña para ver el contenido de este tablero.';
+          descEl.textContent = 'Introduce la contraseña para ver el contenido de este tablero. Para quitar el candado, escríbela y pulsa «Quitar candado».';
           submitBtn.textContent = 'Desbloquear';
           removeBtn.classList.remove('hidden');
         } else {
           modeInput.value = 'lock';
           titleEl.textContent = `Bloquear "${board.name}"`;
-          descEl.textContent = 'Crea una contraseña para cerrar el candado y ocultar los enlaces de este tablero.';
+          descEl.textContent = 'Los enlaces de este tablero se cifrarán con esta contraseña, también en GitHub y en los respaldos. Si la olvidas, no se pueden recuperar.';
           submitBtn.textContent = 'Cerrar candado';
           removeBtn.classList.add('hidden');
         }
@@ -2002,42 +2322,69 @@
         setTimeout(() => pwdInput.focus(), 50);
       });
 
-      document.getElementById('lockForm').addEventListener('submit', e => {
+      document.getElementById('lockForm').addEventListener('submit', async e => {
         e.preventDefault();
         const board = getActiveBoard();
         const mode = document.getElementById('lockModalMode').value;
         const pwd = document.getElementById('lockPasswordInput').value;
+        const submitBtn = document.getElementById('lockModalSubmitBtn');
         if (!pwd) return;
-
-        if (mode === 'lock') {
-          board.locked = true;
-          board.lockPassword = pwd;
-          unlockedBoardIds.delete(board.id);
-          saveData();
-          renderAll();
-          closeModal('lockModal');
-          showToast(`Tablero "${board.name}" protegido`, 'success');
-        } else {
-          if (pwd === board.lockPassword) {
-            unlockedBoardIds.add(board.id);
+        const label = submitBtn.textContent;
+        submitBtn.disabled = true;
+        submitBtn.textContent = '…';
+        try {
+          if (mode === 'lock') {
+            if (await lockBoard(board, pwd)) {
+              clearSelection(false);
+              saveData();
+              renderAll();
+              closeModal('lockModal');
+              showToast(`Tablero "${board.name}" protegido y cifrado`, 'success');
+            }
+          } else if (await unlockBoard(board, pwd)) {
             renderAll();
             closeModal('lockModal');
             showToast(`Tablero "${board.name}" desbloqueado`, 'success');
           } else {
             showToast('Contraseña incorrecta', 'error');
           }
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = label;
         }
       });
 
-      document.getElementById('removeBoardLockBtn').addEventListener('click', () => {
+      document.getElementById('removeBoardLockBtn').addEventListener('click', async () => {
         const board = getActiveBoard();
         const pwd = document.getElementById('lockPasswordInput').value;
-        if (pwd !== board.lockPassword) {
+        const wasOpen = unlockedBoardIds.has(board.id);
+        if (wasOpen && vaultPending.get(board.id)) await vaultPending.get(board.id);
+        // Comprueba la contraseña descifrando (o con la antigua si aún no se había convertido)
+        let ok = false;
+        if (board.vault) {
+          try {
+            const key = await deriveVaultKey(pwd, b64ToBytes(board.vault.salt));
+            const content = await decryptVault(board.vault, key);
+            if (!wasOpen) {
+              board.slots = content.slots;
+              board.subtabs = content.subtabs;
+            }
+            ok = true;
+          } catch {
+            ok = false;
+          }
+        } else {
+          ok = pwd === board.lockPassword;
+        }
+        if (!ok) {
           showToast('Introduce la contraseña actual para quitar el candado.', 'error');
           return;
         }
         board.locked = false;
-        board.lockPassword = '';
+        delete board.vault;
+        delete board.lockPassword;
+        vaultKeys.delete(board.id);
+        vaultPlainKeys.delete(board.id);
         unlockedBoardIds.delete(board.id);
         saveData();
         renderAll();
@@ -2104,7 +2451,7 @@
       document.getElementById('selectionCreateBtn').addEventListener('click', createSubtabFromSelection);
       document.getElementById('selectionCancelBtn').addEventListener('click', () => clearSelection());
       if (window.matchMedia && window.matchMedia('(hover: none)').matches) {
-        document.getElementById('footerSelectHint').textContent = 'Mantén pulsado un bloque para editarlo o agruparlo';
+        document.getElementById('footerSelectHint').textContent = 'Mantén pulsado un bloque para editarlo o agruparlo, o mantén y arrastra para moverlo';
       } else {
         document.getElementById('footerSelectHint').textContent = `${MOD_KEY_LABEL}+clic en varios bloques para crear una subpestaña`;
       }
@@ -2284,7 +2631,7 @@
 
       // Exportar JSON (con enlaces cifrados)
       document.getElementById('exportJsonBtn').addEventListener('click', () => {
-        const encryptedPayload = serializeStateForJson(appState);
+        const encryptedPayload = serializeStateForJson(storageState(appState));
         const blob = new Blob([JSON.stringify(encryptedPayload, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -2297,7 +2644,7 @@
 
       // Copiar JSON al portapapeles (con enlaces cifrados)
       document.getElementById('copyJsonBtn').addEventListener('click', () => {
-        copyTextFallback(JSON.stringify(serializeStateForJson(appState), null, 2));
+        copyTextFallback(JSON.stringify(serializeStateForJson(storageState(appState)), null, 2));
       });
 
       // Importar JSON (descifra automáticamente si viene cifrado)
@@ -2314,8 +2661,11 @@
             }
             appState = parsed;
             unlockedBoardIds.clear();
+            vaultKeys.clear();
+            vaultPlainKeys.clear();
             saveData();
             renderAll();
+            migrateLegacyLocks();
             closeModal('backupModal');
             showToast('Respaldo importado correctamente', 'success');
           } catch {
@@ -2333,6 +2683,9 @@
           'Esto reemplazará tus tableros actuales por los tableros de ejemplo iniciales. ¿Continuar?',
           () => {
             appState = getDefaultData();
+            unlockedBoardIds.clear();
+            vaultKeys.clear();
+            vaultPlainKeys.clear();
             saveData();
             renderAll();
             closeModal('backupModal');

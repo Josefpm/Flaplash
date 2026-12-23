@@ -1,24 +1,45 @@
-FlapLash — organizador visual de marcadores
-Copyright (c) 2026 Josefpm (https://github.com/Josefpm/Flaplash)
+“Commons Clause” License Condition v1.0
 
-Esta obra está bajo una licencia Creative Commons
-Atribución-NoComercial 4.0 Internacional (CC BY-NC 4.0).
+The Software is provided to you by the Licensor under the License, as defined below, subject to the following condition.
 
-Puedes:
-  - Compartir: copiar y redistribuir el material en cualquier medio o formato.
-  - Adaptar: modificar, transformar y crear a partir del material.
+Without limiting other conditions in the License, the grant of rights under the License will not include, and the License does not grant to you, the right to Sell the Software.
 
-Con estas condiciones:
-  - Atribución: debes citar el origen (FlapLash, de Josefpm, con el enlace
-    https://github.com/Josefpm/Flaplash), enlazar la licencia e indicar si
-    has hecho cambios.
-  - NoComercial: no puedes usar el material con fines comerciales.
+For purposes of the foregoing, “Sell” means practicing any or all of the rights granted to you under the License to provide to third parties, for a fee or other consideration (including without limitation fees for hosting or consulting/ support services related to the Software), a product or service whose value derives, entirely or substantially, from the functionality of the Software. Any license notice or attribution required by the License must also include this Commons Clause License Condition notice.
 
-Texto legal completo: https://creativecommons.org/licenses/by-nc/4.0/legalcode.es
-Resumen: https://creativecommons.org/licenses/by-nc/4.0/deed.es
+Software: FlapLash (https://github.com/Josefpm/Flaplash)
+
+License: MIT
+
+Licensor: Josefpm
 
 ---
 
-This work is licensed under a Creative Commons Attribution-NonCommercial 4.0
-International License (CC BY-NC 4.0).
-Full legal text: https://creativecommons.org/licenses/by-nc/4.0/legalcode
+MIT License
+
+Copyright (c) 2026 Josefpm
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+Resumen en español (el texto que vale es el de arriba):
+Puedes usar FlapLash, también en una empresa, copiarlo, modificarlo y
+compartirlo gratis, manteniendo este aviso con el origen (Josefpm). Lo que no
+puedes es venderlo, ni cobrar por un producto o servicio cuyo valor venga
+sobre todo de FlapLash, sin permiso del autor.
