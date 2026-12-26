@@ -88,7 +88,7 @@
             <h1 class="text-lg sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-sky-500 to-indigo-500 bg-clip-text text-transparent">
               FlapLash
             </h1>
-            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400">v0.3.0</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400">v0.3.1</span>
           </div>
           <p class="hidden sm:block text-[11px] text-slate-500 dark:text-slate-400 -mt-1">Tu panel visual de enlaces</p>
         </div>
@@ -143,17 +143,6 @@
           <span id="syncStatusDot" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-slate-400"></span>
         </button>
 
-        <button id="openHelpModalBtn" class="w-8 h-8 rounded-xl bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300/80 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition font-extrabold text-sm flex items-center justify-center" title="Ayuda y sincronización" aria-label="Ayuda">
-          ?
-        </button>
-
-        <button id="newTabToggleBtn" type="button" aria-pressed="false" class="p-2 rounded-xl bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300/80 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition" title="Abrir enlaces en una pestaña nueva: desactivado">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-            <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"></path>
-            <polyline points="15 3 21 3 21 9"></polyline>
-            <line x1="10" y1="14" x2="21" y2="3"></line>
-          </svg>
-        </button>
 
         <button id="themeToggleBtn" class="p-2 rounded-xl bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300/80 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition" title="Cambiar tema claro/oscuro">
           <!-- Sol (visible en dark) -->
@@ -165,6 +154,18 @@
           <svg id="moonIcon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path>
           </svg>
+        </button>
+
+        <button id="newTabToggleBtn" type="button" aria-pressed="false" class="p-2 rounded-xl bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300/80 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition" title="Abrir enlaces en una pestaña nueva: desactivado">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+            <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"></path>
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <line x1="10" y1="14" x2="21" y2="3"></line>
+          </svg>
+        </button>
+
+        <button id="openHelpModalBtn" class="w-8 h-8 rounded-xl bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300/80 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition font-extrabold text-sm flex items-center justify-center" title="Ayuda y sincronización" aria-label="Ayuda">
+          ?
         </button>
       </div>
     </div>
@@ -579,7 +580,7 @@
     const GIST_FILE_NAME = 'flaplash-data.json';
     const SYNC_POLL_MS = 5 * 60 * 1000; // comprobar cambios en GitHub cada 5 minutos
     const SYNC_BASE_KEY = 'flaplash_sync_base_v1'; // última versión que este navegador sincronizó
-    const SLOTS_PER_BOARD = 40; // 10 columnas x 4 filas en escritorio
+    const SLOTS_PER_BOARD = 50; // 10 columnas x 5 filas en escritorio
 
     const PALETTE_COLORS = [
       '#2563eb', '#0284c7', '#0891b2', '#059669',
@@ -805,9 +806,19 @@
       });
     }
 
+    function trimSlots(slots) {
+      const out = (slots || []).slice();
+      while (out.length && !out[out.length - 1]) out.pop();
+      return out;
+    }
+
     function boardKeyObject(board) {
       const { activeSubtabId, ...rest } = board || {};
-      return rest;
+      return {
+        ...rest,
+        slots: trimSlots(rest.slots),
+        subtabs: (rest.subtabs || []).map(st => ({ ...st, slots: trimSlots(st.slots) }))
+      };
     }
 
     function boardKey(board) {

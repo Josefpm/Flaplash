@@ -1,5 +1,7 @@
 # FlapLash
 
+🇬🇧 [Read in English](README.en.md)
+
 Organizador visual de marcadores: tus accesos directos en tableros y subpestañas, con buscador, temas claro y oscuro, copias de seguridad y sincronización opcional con GitHub.
 
 **Probarla:** https://josefpm.github.io/Flaplash/
