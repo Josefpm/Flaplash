@@ -9,6 +9,7 @@ Cada persona que la usa tiene sus propios tableros, guardados en su navegador. N
 ## Uso rápido
 
 - **Añadir un enlace:** pulsa un hueco vacío.
+- **Abrir enlaces:** se abren en la misma pestaña. Con el botón de la flecha (arriba a la derecha) se abren en una pestaña nueva; con la rueda del ratón, siempre en una nueva.
 - **Renombrar una pestaña:** doble clic sobre ella.
 - **Crear una subpestaña:** mantén Ctrl (Cmd en Mac), haz clic en varios bloques y suelta la tecla. Ponle nombre y color; con doble clic sobre ella se cambian o se deshace.
 - **En el móvil:** mantén pulsado un bloque para editarlo, borrarlo o marcarlo para una subpestaña. Mantén pulsado y arrastra para moverlo.
