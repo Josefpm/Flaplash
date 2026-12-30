@@ -2,7 +2,7 @@
 
 🇪🇸 [Leer en español](README.md)
 
-A visual bookmark organizer: your shortcuts arranged in boards and sub-tabs, with a search bar, light and dark themes, backups and optional sync through GitHub.
+A visual bookmark organizer: your shortcuts arranged in boards and groups, with a search bar, light and dark themes, backups and optional sync through GitHub.
 
 **Try it:** https://josefpm.github.io/Flaplash/
 
@@ -15,9 +15,9 @@ Everyone who uses it gets their own boards, stored in their own browser. Nobody 
 - **Add a link:** click an empty slot.
 - **Open links:** they open in the same tab. Turn on the arrow button (top right) to open them in a new tab; a middle click always opens a new tab.
 - **Rename a board:** double-click its tab.
-- **Create a sub-tab:** hold Ctrl (Cmd on Mac), click several tiles and release the key. Give it a name and a color; double-click it later to change them or to undo the sub-tab.
-- **On a phone:** long-press a tile to edit it, delete it or mark it for a sub-tab. Long-press and drag to move it.
-- **Move a tile to another sub-tab:** drag it onto that sub-tab.
+- **Group tiles:** hold Ctrl (Cmd on Mac), click several tiles and release the key. They are gathered together inside a colored frame with a small tab showing the group's name; click that tab to change the name or color, or to undo the group. If you mark a tile together with one that is already in a group, it joins that group.
+- **Take a tile out of a group:** drag it with Ctrl (Cmd on Mac) held down and drop it outside the frame.
+- **On a phone:** long-press a tile to edit it, delete it, mark it for grouping or take it out of its group. Long-press and drag to move it.
 - **Lock:** protect a board with a password. Its links are stored encrypted (AES-256), on GitHub and in backups as well. If you forget the password, they cannot be recovered.
 - **Install it:** on a phone, browser menu → "Add to Home screen". It also works offline.
 

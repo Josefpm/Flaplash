@@ -2,7 +2,7 @@
 
 🇬🇧 [Read in English](README.en.md)
 
-Organizador visual de marcadores: tus accesos directos en tableros y subpestañas, con buscador, temas claro y oscuro, copias de seguridad y sincronización opcional con GitHub.
+Organizador visual de marcadores: tus accesos directos en tableros y grupos, con buscador, temas claro y oscuro, copias de seguridad y sincronización opcional con GitHub.
 
 **Probarla:** https://josefpm.github.io/Flaplash/
 
@@ -13,9 +13,9 @@ Cada persona que la usa tiene sus propios tableros, guardados en su navegador. N
 - **Añadir un enlace:** pulsa un hueco vacío.
 - **Abrir enlaces:** se abren en la misma pestaña. Con el botón de la flecha (arriba a la derecha) se abren en una pestaña nueva; con la rueda del ratón, siempre en una nueva.
 - **Renombrar una pestaña:** doble clic sobre ella.
-- **Crear una subpestaña:** mantén Ctrl (Cmd en Mac), haz clic en varios bloques y suelta la tecla. Ponle nombre y color; con doble clic sobre ella se cambian o se deshace.
-- **En el móvil:** mantén pulsado un bloque para editarlo, borrarlo o marcarlo para una subpestaña. Mantén pulsado y arrastra para moverlo.
-- **Mover un bloque a otra subpestaña:** arrástralo encima de ella.
+- **Agrupar bloques:** mantén Ctrl (Cmd en Mac), haz clic en varios bloques y suelta la tecla. Se juntan rodeados por un marco de color con una pestañita con su nombre; pulsa esa pestañita para cambiar el nombre o el color, o para deshacer el grupo. Si marcas un bloque junto con otro que ya está en un grupo, se une a ese grupo.
+- **Sacar un bloque de un grupo:** arrástralo con Ctrl (Cmd en Mac) pulsado y suéltalo fuera del marco.
+- **En el móvil:** mantén pulsado un bloque para editarlo, borrarlo, marcarlo para agrupar o sacarlo de su grupo. Mantén pulsado y arrastra para moverlo.
 - **Candado:** protege un tablero con contraseña. Sus enlaces se guardan cifrados (AES-256), también en GitHub y en los respaldos. Si olvidas la contraseña, no se pueden recuperar.
 - **Instalarla:** en el móvil, menú del navegador → «Añadir a pantalla de inicio». Funciona también sin conexión.
 
